@@ -19,7 +19,7 @@ export const authApi = {
   login: (email: string, password: string) => api<RespostaLogin>('/auth/login', { corpo: { email, password } }),
   login2fa: (code: string) => api<{ ok: true }>('/auth/login-2fa', { corpo: { code } }),
   loginRecuperacao: (recoveryCode: string) => api<{ ok: true }>('/auth/login-2fa-recovery', { corpo: { recoveryCode } }),
-  cadastrar: (dados: { fullName: string; email: string; password: string; clinicId: string }) =>
+  cadastrar: (dados: { fullName: string; email: string; password: string; clinicId: string; termsVersion: string }) =>
     api<{ id: string }>('/auth/register', { corpo: dados }),
   sair: () => api<void>('/auth/logout', { corpo: {} }),
   setup2fa: () => api<Setup2fa>('/auth/2fa/setup', { corpo: {} }),
