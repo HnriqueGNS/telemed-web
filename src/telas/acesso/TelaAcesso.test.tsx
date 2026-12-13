@@ -167,7 +167,7 @@ describe('Tela de Acesso', () => {
     expect(screen.queryByLabelText('Nome completo')).not.toBeInTheDocument()
   })
 
-  it('cadastro pelo convite valida, envia e volta para Entrar', async () => {
+  it('cadastro pelo convite valida, envia e pede a confirmação do e-mail', async () => {
     let corpo: unknown = null
     servidor.use(
       http.post('*/api/auth/register', async ({ request }) => {
@@ -186,8 +186,16 @@ describe('Tela de Acesso', () => {
     await usuario.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
     await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
 
-    expect(await screen.findByText('Conta criada. Entre com seu e-mail e senha.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Confirme seu e-mail' })).toBeInTheDocument()
+    expect(screen.getByText('mariana.alves@exemplo.com.br')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Reenviar em \d+ s/ })).toBeDisabled()
+
+    // Corrigir volta ao formulário com nome e e-mail, pedindo senha e aceite de novo.
+    await usuario.click(screen.getByRole('button', { name: 'Corrigir o e-mail' }))
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Mariana Alves')
     expect(screen.getByLabelText('E-mail')).toHaveValue('mariana.alves@exemplo.com.br')
+    expect(screen.getByLabelText('Senha')).toHaveValue('')
+    expect(screen.getByRole('checkbox', { name: /Li e aceito/ })).not.toBeChecked()
     expect(corpo).toEqual({
       fullName: 'Mariana Alves',
       email: 'mariana.alves@exemplo.com.br',
@@ -253,7 +261,7 @@ describe('Tela de Acesso', () => {
 
     await usuario.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
     await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
-    expect(await screen.findByText('Conta criada. Entre com seu e-mail e senha.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Confirme seu e-mail' })).toBeInTheDocument()
     expect(enviadas).toEqual(['1.0', '2.0'])
   })
 
