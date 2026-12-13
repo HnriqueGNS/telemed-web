@@ -24,4 +24,5 @@ export const authApi = {
   sair: () => api<void>('/auth/logout', { corpo: {} }),
   setup2fa: () => api<Setup2fa>('/auth/2fa/setup', { corpo: {} }),
   ativar2fa: (code: string) => api<{ recoveryCodes: string[] }>('/auth/2fa/enable', { corpo: { code } }),
+  desativar2fa: (password: string, code: string) => api<void>('/auth/2fa/disable', { corpo: { password, code } }),
 }
