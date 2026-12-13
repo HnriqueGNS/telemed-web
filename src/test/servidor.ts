@@ -1,6 +1,7 @@
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
 import type { Me } from '../api/auth'
+import type { Termos } from '../api/termos'
 
 // Dados fictícios, os mesmos do protótipo. Nunca use dados reais de pacientes.
 export const ANA: Me = {
@@ -12,7 +13,16 @@ export const ANA: Me = {
   twoFactorEnabled: true,
 }
 
+/** Termos de exemplo publicados pela clínica do convite. */
+export const TERMOS: Termos = {
+  version: '1.0',
+  content: 'Termos de exemplo para os testes.\nSegundo parágrafo dos termos.',
+  changes: [],
+  effectiveFrom: '2026-12-01T12:00:00Z',
+}
+
 export const servidor = setupServer(
+  http.get('*/api/clinics/:id/terms/current', () => HttpResponse.json(TERMOS)),
   http.get('*/api/auth/me', () => HttpResponse.json(null, { status: 401 })),
   http.post('*/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
 )

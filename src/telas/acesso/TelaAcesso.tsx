@@ -1,11 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { authApi } from '../../api/auth'
 import { ErroApi } from '../../api/cliente'
+import { chaveTermos, termosApi } from '../../api/termos'
 import { CHAVE_ME, useSair, useSessao } from '../../auth/sessao'
 import { Abas, Aviso, Btn, Etapas, Icon, Input, Modal, OlhoSenha, OtpInput, linkClasse } from '../../components/ui'
-import { ANO_ATUAL } from '../../lib/datas'
+import { ANO_ATUAL, dataCurta } from '../../lib/datas'
 import { faltaConfigurar2fa } from '../../lib/papeis'
 import { REGRAS_SENHA, emailValido, guidValido, normalizarRecuperacao, senhaValida } from '../../lib/validacao'
 import { Carregando } from '../comum/Estados'
@@ -13,7 +14,7 @@ import { Configurar2FA } from './Configurar2FA'
 import { PainelMarca } from './PainelMarca'
 
 type Aba = 'entrar' | 'criar'
-const CADASTRO_VAZIO = { nome: '', email: '', senha: '', confirma: '' }
+const CADASTRO_VAZIO = { nome: '', email: '', senha: '', confirma: '', aceite: false }
 /** Só volta para caminhos internos do app ("/agenda"), nunca para outro site ("//exemplo.com"). */
 const destinoSeguro = (v: unknown) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : '/painel')
 const mensagem = (e: unknown) => (e instanceof ErroApi ? e.message : 'Algo deu errado. Tente de novo em instantes.')
@@ -38,11 +39,19 @@ export function TelaAcesso() {
   const [aviso, setAviso] = useState('')
   const [bloqueadoPara, setBloqueadoPara] = useState('')
   const [carregando, setCarregando] = useState(false)
-  const [modal, setModal] = useState<'rec' | 'senha' | null>(null)
+  const [modal, setModal] = useState<'rec' | 'senha' | 'termos' | null>(null)
   const [rec, setRec] = useState('')
   const [erroRec, setErroRec] = useState('')
   const [cad, setCad] = useState(CADASTRO_VAZIO)
   const [tentou, setTentou] = useState(false)
+  // Termos vigentes da clínica do convite: o cadastro só existe com o aceite desta versão.
+  const termos = useQuery({
+    queryKey: chaveTermos(clinica),
+    queryFn: ({ signal }) => termosApi.vigentes(clinica!, signal),
+    enabled: temConvite,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
 
   if (isPending) return <Carregando />
   const destino = destinoSeguro((local.state as { destino?: unknown } | null)?.destino)
@@ -120,21 +129,36 @@ export function TelaAcesso() {
     email: !emailValido(cad.email) && 'Informe um e-mail válido.',
     senha: !senhaValida(cad.senha) && 'A senha ainda não atende a todos os requisitos.',
     confirma: cad.confirma !== cad.senha && 'As senhas não conferem.',
+    aceite: !cad.aceite && 'Aceite os termos para criar a conta.',
   }
+  const vigentes = termos.data
 
   async function cadastrar(e: FormEvent) {
     e.preventDefault()
     setTentou(true)
     setErro('')
-    if (!temConvite || Object.values(erros).some(Boolean)) return
+    if (!temConvite || !vigentes || Object.values(erros).some(Boolean)) return
     setCarregando(true)
     try {
-      await authApi.cadastrar({ fullName: cad.nome.trim(), email: cad.email.trim(), password: cad.senha, clinicId: clinica })
+      await authApi.cadastrar({
+        fullName: cad.nome.trim(),
+        email: cad.email.trim(),
+        password: cad.senha,
+        clinicId: clinica,
+        termsVersion: vigentes.version,
+      })
       setEmail(cad.email.trim())
       setCad(CADASTRO_VAZIO)
       trocarAba('entrar')
       setAviso('Conta criada. Entre com seu e-mail e senha.')
     } catch (err) {
+      if (err instanceof ErroApi && err.status === 409) {
+        // A clínica publicou outra versão enquanto a pessoa preenchia: lê de novo e pede um novo aceite.
+        setCad((c) => ({ ...c, aceite: false }))
+        setErro(err.message)
+        void termos.refetch()
+        return
+      }
       // Os erros do Identity chegam em inglês e podem revelar se o e-mail já existe: mensagem neutra.
       setErro(err instanceof ErroApi && err.detalhes.length ? 'Não foi possível concluir o cadastro com estes dados.' : mensagem(err))
     } finally {
@@ -142,7 +166,7 @@ export function TelaAcesso() {
     }
   }
 
-  const mudarCad = (k: keyof typeof CADASTRO_VAZIO) => (e: { target: { value: string } }) => setCad({ ...cad, [k]: e.target.value })
+  const mudarCad = (k: 'nome' | 'email' | 'senha' | 'confirma') => (e: { target: { value: string } }) => setCad({ ...cad, [k]: e.target.value })
   const olho = <OlhoSenha ver={ver} setVer={setVer} />
 
   return (
@@ -252,7 +276,34 @@ export function TelaAcesso() {
             </div>
           )}
 
-          {!configurando && aba === 'criar' && temConvite && (
+          {!configurando && aba === 'criar' && temConvite && termos.isPending && (
+            <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+              <Icon name="arrow-repeat" className="animate-spin" /> Carregando os termos da clínica…
+            </p>
+          )}
+
+          {!configurando && aba === 'criar' && temConvite && termos.isError && (
+            <div role="alert" className="rounded-lg bg-rose-50 px-3 py-3 text-sm text-rose-800 ring-1 ring-rose-200">
+              <p className="flex gap-2">
+                <Icon name="exclamation-triangle" className="mt-0.5" />
+                Não foi possível carregar os termos da clínica. Verifique a conexão e tente de novo.
+              </p>
+              <Btn variante="s" className="mt-3" onClick={() => void termos.refetch()}>
+                Tentar de novo
+              </Btn>
+            </div>
+          )}
+
+          {!configurando && aba === 'criar' && temConvite && termos.isSuccess && !vigentes && (
+            <div>
+              <h1 className="mb-1 text-2xl font-semibold text-slate-900">Criar conta de paciente</h1>
+              <Aviso tom="alerta" className="mt-4">
+                A clínica ainda não publicou os termos de uso, e o cadastro depende deles. Procure a recepção da sua clínica.
+              </Aviso>
+            </div>
+          )}
+
+          {!configurando && aba === 'criar' && temConvite && vigentes && (
             <form onSubmit={cadastrar} noValidate>
               <div className="mb-5 flex items-center gap-3 rounded-xl bg-marca-50 p-3 text-sm text-marca-900 ring-1 ring-marca-100">
                 <Icon name="hospital" className="text-xl text-marca-700" />
@@ -301,6 +352,28 @@ export function TelaAcesso() {
                   {ver ? 'Ocultar senhas' : 'Mostrar senhas'}
                 </button>
               </div>
+              <label className="mb-1 flex items-start gap-3 text-sm text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={cad.aceite}
+                  onChange={(e) => setCad({ ...cad, aceite: e.target.checked })}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-marca-700"
+                  aria-invalid={tentou && erros.aceite ? true : undefined}
+                  aria-describedby={tentou && erros.aceite ? 'erro-aceite' : undefined}
+                />
+                <span>
+                  Li e aceito os{' '}
+                  <button type="button" className={linkClasse} onClick={() => setModal('termos')}>
+                    Termos de Uso e a Política de Privacidade
+                  </button>{' '}
+                  (versão {vigentes.version}).
+                </span>
+              </label>
+              {tentou && erros.aceite && (
+                <p id="erro-aceite" className="mb-2 text-sm text-rose-700">
+                  {erros.aceite}
+                </p>
+              )}
               <Btn type="submit" className="mt-5 w-full" carregando={carregando}>
                 Criar conta
               </Btn>
@@ -332,6 +405,32 @@ export function TelaAcesso() {
           </Btn>
         </form>
       </Modal>
+      {vigentes && (
+        <Modal
+          open={modal === 'termos'}
+          onClose={() => setModal(null)}
+          title="Termos de Uso e Política de Privacidade"
+          sub={`Versão ${vigentes.version} · em vigor desde ${dataCurta(vigentes.effectiveFrom)}`}
+          largura="680px"
+          footer={
+            <>
+              <Btn variante="s" onClick={() => setModal(null)}>
+                Fechar
+              </Btn>
+              <Btn
+                onClick={() => {
+                  setCad((c) => ({ ...c, aceite: true }))
+                  setModal(null)
+                }}
+              >
+                Li e aceito
+              </Btn>
+            </>
+          }
+        >
+          <div className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{vigentes.content}</div>
+        </Modal>
+      )}
       <Modal open={modal === 'senha'} onClose={() => setModal(null)} title="Esqueci minha senha" footer={<Btn onClick={() => setModal(null)}>Entendi</Btn>}>
         <p className="text-sm text-slate-700">
           A redefinição de senha por e-mail ainda não está disponível. Procure a recepção ou a administração da sua clínica para liberar um novo acesso.

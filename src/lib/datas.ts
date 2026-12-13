@@ -10,3 +10,8 @@ export function diaPorExtenso(d: Date) {
   const t = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
+
+/** "13/12/2026" a partir de uma data ISO da API. */
+export function dataCurta(iso: string) {
+  return new Date(iso).toLocaleDateString('pt-BR')
+}

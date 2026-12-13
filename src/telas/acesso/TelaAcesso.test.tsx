@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Me } from '../../api/auth'
 import { renderizar } from '../../test/renderizar'
-import { ANA, HttpResponse, http, servidor } from '../../test/servidor'
+import { ANA, HttpResponse, TERMOS, http, servidor } from '../../test/servidor'
 
 const CARLOS: Me = { ...ANA, id: '6f1c2d3e-0000-4000-8000-000000000002', email: 'carlos.lima@vidaplena.med.br', fullName: 'Dr. Carlos Lima', roles: ['Doctor'], twoFactorEnabled: false }
 
@@ -18,6 +18,16 @@ async function preencherLogin(usuario: ReturnType<typeof renderizar>['usuario'],
   await usuario.type(await screen.findByLabelText('E-mail'), email)
   await usuario.type(screen.getByLabelText('Senha'), senha)
   await usuario.click(screen.getByRole('button', { name: 'Continuar' }))
+}
+
+const CONVITE = '/acesso?clinica=11111111-1111-1111-1111-111111111111'
+
+// Dados fictícios.
+async function preencherCadastro(usuario: ReturnType<typeof renderizar>['usuario']) {
+  await usuario.type(await screen.findByLabelText('Nome completo'), 'Mariana Alves')
+  await usuario.type(screen.getByLabelText('E-mail'), 'mariana.alves@exemplo.com.br')
+  await usuario.type(screen.getByLabelText('Senha'), 'Telemed@2026')
+  await usuario.type(screen.getByLabelText('Confirmar senha'), 'Telemed@2026')
 }
 
 describe('Tela de Acesso', () => {
@@ -165,29 +175,93 @@ describe('Tela de Acesso', () => {
         return HttpResponse.json({ id: 'novo' }, { status: 201 })
       }),
     )
-    const { usuario } = renderizar('/acesso?clinica=11111111-1111-1111-1111-111111111111')
+    const { usuario } = renderizar(CONVITE)
     await usuario.click(await screen.findByRole('button', { name: 'Criar conta' }))
     expect(screen.getByText('Informe seu nome completo.')).toBeInTheDocument()
     expect(screen.getByText('A senha ainda não atende a todos os requisitos.')).toBeInTheDocument()
+    expect(screen.getByText('Aceite os termos para criar a conta.')).toBeInTheDocument()
+    expect(corpo).toBeNull()
 
-    await usuario.type(screen.getByLabelText('Nome completo'), 'Mariana Alves')
-    await usuario.type(screen.getByLabelText('E-mail'), 'mariana.alves@exemplo.com.br')
-    await usuario.type(screen.getByLabelText('Senha'), 'Telemed@2026')
-    await usuario.type(screen.getByLabelText('Confirmar senha'), 'Telemed@2026')
+    await preencherCadastro(usuario)
+    await usuario.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
     await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
 
     expect(await screen.findByText('Conta criada. Entre com seu e-mail e senha.')).toBeInTheDocument()
     expect(screen.getByLabelText('E-mail')).toHaveValue('mariana.alves@exemplo.com.br')
-    expect(corpo).toEqual({ fullName: 'Mariana Alves', email: 'mariana.alves@exemplo.com.br', password: 'Telemed@2026', clinicId: '11111111-1111-1111-1111-111111111111' })
+    expect(corpo).toEqual({
+      fullName: 'Mariana Alves',
+      email: 'mariana.alves@exemplo.com.br',
+      password: 'Telemed@2026',
+      clinicId: '11111111-1111-1111-1111-111111111111',
+      termsVersion: '1.0',
+    })
+  })
+
+  it('o popup dos termos mostra o texto da clínica e marca o aceite', async () => {
+    const { usuario } = renderizar(CONVITE)
+    expect(await screen.findByText(/versão 1\.0/)).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Termos de Uso e a Política de Privacidade' }))
+    const popup = await screen.findByRole('dialog', { name: 'Termos de Uso e Política de Privacidade' })
+    expect(within(popup).getByText(/Segundo parágrafo dos termos/)).toBeInTheDocument()
+    expect(within(popup).getByText('Versão 1.0 · em vigor desde 01/12/2026')).toBeInTheDocument()
+    await usuario.click(within(popup).getByRole('button', { name: 'Li e aceito' }))
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /Li e aceito/ })).toBeChecked())
+  })
+
+  it('clínica sem termos publicados não mostra o formulário', async () => {
+    servidor.use(http.get('*/api/clinics/:id/terms/current', () => new HttpResponse(null, { status: 404 })))
+    renderizar(CONVITE)
+    expect(await screen.findByText(/ainda não publicou os termos/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Nome completo')).not.toBeInTheDocument()
+  })
+
+  it('falha ao carregar os termos permite tentar de novo', async () => {
+    let falhar = true
+    servidor.use(
+      http.get('*/api/clinics/:id/terms/current', () => (falhar ? HttpResponse.json(null, { status: 503 }) : HttpResponse.json(TERMOS))),
+    )
+    const { usuario } = renderizar(CONVITE)
+    expect(await screen.findByText(/Não foi possível carregar os termos/)).toBeInTheDocument()
+    falhar = false
+    await usuario.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByLabelText('Nome completo')).toBeInTheDocument()
+  })
+
+  it('termos atualizados durante o cadastro pedem um novo aceite da versão nova', async () => {
+    let versao = '1.0'
+    const enviadas: string[] = []
+    servidor.use(
+      http.get('*/api/clinics/:id/terms/current', () => HttpResponse.json({ ...TERMOS, version: versao })),
+      http.post('*/api/auth/register', async ({ request }) => {
+        const { termsVersion } = (await request.json()) as { termsVersion: string }
+        enviadas.push(termsVersion)
+        if (termsVersion !== versao) {
+          return HttpResponse.json({ error: 'Os termos foram atualizados. Leia e aceite a versão atual.', currentVersion: versao }, { status: 409 })
+        }
+        return HttpResponse.json({ id: 'novo' }, { status: 201 })
+      }),
+    )
+    const { usuario } = renderizar(CONVITE)
+    await preencherCadastro(usuario)
+    await usuario.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
+    versao = '2.0'
+    await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Os termos foram atualizados')
+    expect(await screen.findByText(/versão 2\.0/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /Li e aceito/ })).not.toBeChecked()
+
+    await usuario.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
+    await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(await screen.findByText('Conta criada. Entre com seu e-mail e senha.')).toBeInTheDocument()
+    expect(enviadas).toEqual(['1.0', '2.0'])
   })
 
   it('erros do Identity viram mensagem neutra em português', async () => {
     servidor.use(http.post('*/api/auth/register', () => HttpResponse.json({ errors: ["Username 'x' is already taken."] }, { status: 400 })))
-    const { usuario } = renderizar('/acesso?clinica=11111111-1111-1111-1111-111111111111')
-    await usuario.type(await screen.findByLabelText('Nome completo'), 'Mariana Alves')
-    await usuario.type(screen.getByLabelText('E-mail'), 'mariana.alves@exemplo.com.br')
-    await usuario.type(screen.getByLabelText('Senha'), 'Telemed@2026')
-    await usuario.type(screen.getByLabelText('Confirmar senha'), 'Telemed@2026')
+    const { usuario } = renderizar(CONVITE)
+    await preencherCadastro(usuario)
+    await usuario.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
     await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível concluir o cadastro com estes dados.')
     expect(screen.queryByText(/already taken/)).not.toBeInTheDocument()
