@@ -1,0 +1,236 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import type { Me } from '../../api/auth'
+import { renderizar } from '../../test/renderizar'
+import { ANA, HttpResponse, http, servidor } from '../../test/servidor'
+
+const CARLOS: Me = { ...ANA, id: '6f1c2d3e-0000-4000-8000-000000000002', email: 'carlos.lima@vidaplena.med.br', fullName: 'Dr. Carlos Lima', roles: ['Doctor'], twoFactorEnabled: false }
+
+/** /me devolve 401 até o login dar certo e, depois, a conta informada. */
+function sessaoApos(conta: () => Me | null) {
+  servidor.use(http.get('*/api/auth/me', () => {
+    const c = conta()
+    return c ? HttpResponse.json(c) : HttpResponse.json(null, { status: 401 })
+  }))
+}
+
+async function preencherLogin(usuario: ReturnType<typeof renderizar>['usuario'], email = ANA.email, senha = 'Telemed@2026') {
+  await usuario.type(await screen.findByLabelText('E-mail'), email)
+  await usuario.type(screen.getByLabelText('Senha'), senha)
+  await usuario.click(screen.getByRole('button', { name: 'Continuar' }))
+}
+
+describe('Tela de Acesso', () => {
+  it('rota protegida sem sessão leva ao Acesso', async () => {
+    renderizar('/painel')
+    expect(await screen.findByRole('heading', { name: 'Acesse sua conta' })).toBeInTheDocument()
+  })
+
+  it('senha errada mostra a mensagem da API e mantém o e-mail', async () => {
+    servidor.use(http.post('*/api/auth/login', () => HttpResponse.json({ error: 'Credenciais inválidas.' }, { status: 401 })))
+    const { usuario } = renderizar()
+    await preencherLogin(usuario, ANA.email, 'errada')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Credenciais inválidas.')
+    expect(screen.getByLabelText('E-mail')).toHaveValue(ANA.email)
+  })
+
+  it('conta bloqueada (423) desabilita o botão para aquele e-mail', async () => {
+    servidor.use(http.post('*/api/auth/login', () => HttpResponse.json({ error: 'Conta temporariamente bloqueada. Tente mais tarde.' }, { status: 423 })))
+    const { usuario } = renderizar()
+    await preencherLogin(usuario)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conta temporariamente bloqueada')
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled()
+  })
+
+  it('login com 2FA: código errado limpa os campos, código certo entra no painel', async () => {
+    let logado = false
+    sessaoApos(() => (logado ? ANA : null))
+    servidor.use(
+      http.post('*/api/auth/login', () => HttpResponse.json({ requiresTwoFactor: true })),
+      http.post('*/api/auth/login-2fa', async ({ request }) => {
+        const { code } = (await request.json()) as { code: string }
+        if (code !== '123456') return HttpResponse.json({ error: 'Código inválido.' }, { status: 401 })
+        logado = true
+        return HttpResponse.json({ ok: true })
+      }),
+    )
+    const { usuario } = renderizar()
+    await preencherLogin(usuario)
+    const primeiro = await screen.findByLabelText('Dígito 1 de 6')
+    await usuario.click(primeiro)
+    await usuario.paste('000000')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Código inválido.')
+    await waitFor(() => expect(screen.getByLabelText('Dígito 1 de 6')).toHaveValue(''))
+    await usuario.click(screen.getByLabelText('Dígito 1 de 6'))
+    await usuario.paste('123456')
+    expect(await screen.findByRole('heading', { level: 1, name: /Dra\. Ana$/ })).toBeInTheDocument()
+  })
+
+  it('código de recuperação aceita digitação sem hífen e em minúsculas', async () => {
+    let enviado = ''
+    let logado = false
+    sessaoApos(() => (logado ? ANA : null))
+    servidor.use(
+      http.post('*/api/auth/login', () => HttpResponse.json({ requiresTwoFactor: true })),
+      http.post('*/api/auth/login-2fa-recovery', async ({ request }) => {
+        enviado = ((await request.json()) as { recoveryCode: string }).recoveryCode
+        logado = true
+        return HttpResponse.json({ ok: true })
+      }),
+    )
+    const { usuario } = renderizar()
+    await preencherLogin(usuario)
+    await usuario.click(await screen.findByRole('button', { name: /Usar recuperação/ }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Entrar com código de recuperação' })
+    await usuario.type(within(dialogo).getByLabelText('Código de recuperação'), 'abcde 12345')
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Verificar e entrar' }))
+    expect(await screen.findByRole('heading', { level: 1, name: /Dra\. Ana$/ })).toBeInTheDocument()
+    expect(enviado).toBe('ABCDE-12345')
+  })
+
+  it('médico sem 2FA configura antes de entrar, com uma única chave gerada', async () => {
+    let conta: Me | null = null
+    let setups = 0
+    sessaoApos(() => conta)
+    servidor.use(
+      http.post('*/api/auth/login', () => {
+        conta = CARLOS
+        return HttpResponse.json({ requiresTwoFactor: false, requiresTwoFactorSetup: true })
+      }),
+      http.post('*/api/auth/2fa/setup', () => {
+        setups += 1
+        return HttpResponse.json({ sharedKey: 'jbsw y3dp ehpk 3pxp', otpauthUri: 'otpauth://totp/Telemed:carlos?secret=JBSWY3DPEHPK3PXP&issuer=Telemed&digits=6' })
+      }),
+      http.post('*/api/auth/2fa/enable', () => {
+        conta = { ...CARLOS, twoFactorEnabled: true }
+        return HttpResponse.json({ recoveryCodes: Array.from({ length: 10 }, (_, i) => `AAAA${i}-BBBB${i}`) })
+      }),
+    )
+    const { usuario } = renderizar('/agenda')
+    await preencherLogin(usuario, CARLOS.email)
+    expect(await screen.findByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: /QR code/ })).toBeInTheDocument()
+    expect(screen.getByText('jbsw y3dp ehpk 3pxp')).toBeInTheDocument()
+    expect(setups).toBe(1)
+
+    await usuario.click(screen.getByRole('button', { name: /Já escaneei/ }))
+    await usuario.click(await screen.findByLabelText('Dígito 1 de 6'))
+    await usuario.paste('123456')
+    const lista = await screen.findByRole('list', { name: 'Códigos de recuperação' })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(10)
+    // A sessão ainda não foi recarregada: os códigos continuam na tela até a pessoa confirmar.
+    const concluir = screen.getByRole('button', { name: 'Concluir' })
+    expect(concluir).toBeDisabled()
+    await usuario.click(screen.getByLabelText(/Guardei meus códigos/))
+    await usuario.click(concluir)
+    // Volta para a rota que a pessoa tentou abrir.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agenda' })).toBeInTheDocument()
+  })
+
+  it('cancelar a configuração obrigatória encerra a sessão', async () => {
+    let conta: Me | null = null
+    let saiu = false
+    sessaoApos(() => conta)
+    servidor.use(
+      http.post('*/api/auth/login', () => {
+        conta = CARLOS
+        return HttpResponse.json({ requiresTwoFactor: false, requiresTwoFactorSetup: true })
+      }),
+      http.post('*/api/auth/2fa/setup', () => HttpResponse.json({ sharedKey: 'jbsw y3dp', otpauthUri: 'otpauth://totp/Telemed:c?secret=JBSWY3DP' })),
+      http.post('*/api/auth/logout', () => {
+        saiu = true
+        conta = null
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { usuario } = renderizar()
+    await preencherLogin(usuario, CARLOS.email)
+    await usuario.click(await screen.findByRole('button', { name: 'Cancelar' }))
+    expect(await screen.findByRole('heading', { name: 'Acesse sua conta' })).toBeInTheDocument()
+    expect(saiu).toBe(true)
+  })
+
+  it('sem link de convite, Criar conta orienta a pedir o link à clínica', async () => {
+    const { usuario } = renderizar()
+    await usuario.click(await screen.findByRole('tab', { name: 'Criar conta' }))
+    expect(screen.getByRole('status')).toHaveTextContent('link de convite')
+    expect(screen.queryByLabelText('Nome completo')).not.toBeInTheDocument()
+  })
+
+  it('cadastro pelo convite valida, envia e volta para Entrar', async () => {
+    let corpo: unknown = null
+    servidor.use(
+      http.post('*/api/auth/register', async ({ request }) => {
+        corpo = await request.json()
+        return HttpResponse.json({ id: 'novo' }, { status: 201 })
+      }),
+    )
+    const { usuario } = renderizar('/acesso?clinica=11111111-1111-1111-1111-111111111111')
+    await usuario.click(await screen.findByRole('button', { name: 'Criar conta' }))
+    expect(screen.getByText('Informe seu nome completo.')).toBeInTheDocument()
+    expect(screen.getByText('A senha ainda não atende a todos os requisitos.')).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Nome completo'), 'Mariana Alves')
+    await usuario.type(screen.getByLabelText('E-mail'), 'mariana.alves@exemplo.com.br')
+    await usuario.type(screen.getByLabelText('Senha'), 'Telemed@2026')
+    await usuario.type(screen.getByLabelText('Confirmar senha'), 'Telemed@2026')
+    await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+    expect(await screen.findByText('Conta criada. Entre com seu e-mail e senha.')).toBeInTheDocument()
+    expect(screen.getByLabelText('E-mail')).toHaveValue('mariana.alves@exemplo.com.br')
+    expect(corpo).toEqual({ fullName: 'Mariana Alves', email: 'mariana.alves@exemplo.com.br', password: 'Telemed@2026', clinicId: '11111111-1111-1111-1111-111111111111' })
+  })
+
+  it('erros do Identity viram mensagem neutra em português', async () => {
+    servidor.use(http.post('*/api/auth/register', () => HttpResponse.json({ errors: ["Username 'x' is already taken."] }, { status: 400 })))
+    const { usuario } = renderizar('/acesso?clinica=11111111-1111-1111-1111-111111111111')
+    await usuario.type(await screen.findByLabelText('Nome completo'), 'Mariana Alves')
+    await usuario.type(screen.getByLabelText('E-mail'), 'mariana.alves@exemplo.com.br')
+    await usuario.type(screen.getByLabelText('Senha'), 'Telemed@2026')
+    await usuario.type(screen.getByLabelText('Confirmar senha'), 'Telemed@2026')
+    await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível concluir o cadastro com estes dados.')
+    expect(screen.queryByText(/already taken/)).not.toBeInTheDocument()
+  })
+})
+
+describe('Falhas ao confirmar a sessão', () => {
+  it('429 no /me depois do login aparece na tela em vez de travar em silêncio', async () => {
+    let logado = false
+    servidor.use(
+      http.post('*/api/auth/login', () => {
+        logado = true
+        return HttpResponse.json({ requiresTwoFactor: false, requiresTwoFactorSetup: false })
+      }),
+      http.get('*/api/auth/me', () => (logado ? new HttpResponse(null, { status: 429 }) : HttpResponse.json(null, { status: 401 }))),
+    )
+    const { usuario } = renderizar()
+    await preencherLogin(usuario)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas. Aguarde um minuto e tente de novo.')
+  })
+})
+
+describe('Sessão que cai durante a ativação do 2FA', () => {
+  it('401 no 2fa/enable volta ao login com a explicação', async () => {
+    let conta: Me | null = null
+    servidor.use(
+      http.get('*/api/auth/me', () => (conta ? HttpResponse.json(conta) : HttpResponse.json(null, { status: 401 }))),
+      http.post('*/api/auth/login', () => {
+        conta = CARLOS
+        return HttpResponse.json({ requiresTwoFactor: false, requiresTwoFactorSetup: true })
+      }),
+      http.post('*/api/auth/2fa/setup', () => HttpResponse.json({ sharedKey: 'jbsw y3dp', otpauthUri: 'otpauth://totp/Telemed:c?secret=JBSWY3DP' })),
+      http.post('*/api/auth/2fa/enable', () => {
+        conta = null
+        return HttpResponse.json(null, { status: 401 })
+      }),
+    )
+    const { usuario } = renderizar()
+    await preencherLogin(usuario, CARLOS.email)
+    await usuario.click(await screen.findByRole('button', { name: /Já escaneei/ }))
+    await usuario.click(await screen.findByLabelText('Dígito 1 de 6'))
+    await usuario.paste('123456')
+    expect(await screen.findByRole('heading', { name: 'Acesse sua conta' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Sua sessão expirou durante a ativação')
+  })
+})

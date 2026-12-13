@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Só a primeira letra maiúscula ("Segunda-feira, 14 de dezembro"); `capitalize` mudaria cada palavra. */
+.capitalize-first { display: inline-block; }
+.capitalize-first::first-letter { text-transform: uppercase; }
+
+dialog[open] { animation: surge 0.18s ease-out; }
+.toast { animation: surge 0.2s ease-out; }
+@keyframes surge { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open], .toast, .animate-spin { animation: none; }
+}
