@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RotaProtegida } from './auth/RotaProtegida'
 import { TelaAcesso } from './telas/acesso/TelaAcesso'
+import { TelaConfirmarEmail } from './telas/acesso/TelaConfirmarEmail'
+import { TelaRedefinirSenha } from './telas/acesso/TelaRedefinirSenha'
 import { EmConstrucao } from './telas/comum/EmConstrucao'
 import { TelaPainel } from './telas/painel/TelaPainel'
 import { TelaSeguranca } from './telas/seguranca/TelaSeguranca'
@@ -9,6 +11,9 @@ export function App() {
   return (
     <Routes>
       <Route path="/acesso" element={<TelaAcesso />} />
+      {/* Páginas abertas pelos links dos e-mails: funcionam com ou sem sessão. */}
+      <Route path="/confirmar-email" element={<TelaConfirmarEmail />} />
+      <Route path="/redefinir-senha" element={<TelaRedefinirSenha />} />
       <Route element={<RotaProtegida />}>
         <Route path="/painel" element={<TelaPainel />} />
         <Route

@@ -12,6 +12,7 @@ import { REGRAS_SENHA, emailValido, guidValido, normalizarRecuperacao, senhaVali
 import { Carregando } from '../comum/Estados'
 import { Configurar2FA } from './Configurar2FA'
 import { PainelMarca } from './PainelMarca'
+import { ConfirmeEmail, EsqueciSenha } from './recuperacao'
 
 type Aba = 'entrar' | 'criar'
 const CADASTRO_VAZIO = { nome: '', email: '', senha: '', confirma: '', aceite: false }
@@ -39,7 +40,12 @@ export function TelaAcesso() {
   const [aviso, setAviso] = useState('')
   const [bloqueadoPara, setBloqueadoPara] = useState('')
   const [carregando, setCarregando] = useState(false)
-  const [modal, setModal] = useState<'rec' | 'senha' | 'termos' | null>(null)
+  // "Pedir novo link" na página de senha volta para cá com o popup aberto.
+  const [modal, setModal] = useState<'rec' | 'senha' | 'termos' | null>(() =>
+    (local.state as { abrir?: unknown } | null)?.abrir === 'esqueci' ? 'senha' : null,
+  )
+  // E-mail que falta confirmar: depois do cadastro ou quando o login avisa.
+  const [confirmar, setConfirmar] = useState<{ email: string; acabouDeEnviar: boolean } | null>(null)
   const [rec, setRec] = useState('')
   const [erroRec, setErroRec] = useState('')
   const [cad, setCad] = useState(CADASTRO_VAZIO)
@@ -85,6 +91,11 @@ export function TelaAcesso() {
         await recarregarSessao()
       }
     } catch (err) {
+      if (err instanceof ErroApi && err.sinais.requiresEmailConfirmation === true) {
+        setSenha('')
+        setConfirmar({ email: email.trim(), acabouDeEnviar: false })
+        return
+      }
       if (err instanceof ErroApi && err.status === 423) setBloqueadoPara(email.trim().toLowerCase())
       setErro(mensagem(err))
     } finally {
@@ -148,9 +159,10 @@ export function TelaAcesso() {
         termsVersion: vigentes.version,
       })
       setEmail(cad.email.trim())
-      setCad(CADASTRO_VAZIO)
-      trocarAba('entrar')
-      setAviso('Conta criada. Entre com seu e-mail e senha.')
+      // Guarda nome e e-mail para "Corrigir o e-mail"; senha e aceite são pedidos de novo.
+      setCad({ ...CADASTRO_VAZIO, nome: cad.nome, email: cad.email.trim() })
+      setTentou(false)
+      setConfirmar({ email: cad.email.trim(), acabouDeEnviar: true })
     } catch (err) {
       if (err instanceof ErroApi && err.status === 409) {
         // A clínica publicou outra versão enquanto a pessoa preenchia: lê de novo e pede um novo aceite.
@@ -174,10 +186,10 @@ export function TelaAcesso() {
       <PainelMarca />
       <main className="flex items-start justify-center px-5 py-8 sm:px-10 lg:items-center">
         <div className="w-full max-w-md">
-          {!configurando && (
+          {!configurando && !confirmar && (
             <Abas className="mb-8 w-full" rotulo="Acesso" valor={aba} onChange={trocarAba} itens={[['entrar', 'Entrar'], ['criar', 'Criar conta']]} />
           )}
-          {(aba === 'entrar' || configurando) && (
+          {(aba === 'entrar' || configurando) && !confirmar && (
             <div className="mb-6">
               <Etapas
                 itens={['Acesso', configurando ? 'Configurar verificação' : 'Verificação']}
@@ -208,7 +220,27 @@ export function TelaAcesso() {
             </div>
           )}
 
-          {!configurando && aba === 'entrar' && passo === 0 && (
+          {!configurando && confirmar && (
+            <ConfirmeEmail
+              key={confirmar.email}
+              email={confirmar.email}
+              acabouDeEnviar={confirmar.acabouDeEnviar}
+              onCorrigir={
+                confirmar.acabouDeEnviar
+                  ? () => {
+                      setConfirmar(null)
+                      setAba('criar')
+                    }
+                  : undefined
+              }
+              onVoltar={() => {
+                setConfirmar(null)
+                trocarAba('entrar')
+              }}
+            />
+          )}
+
+          {!configurando && !confirmar && aba === 'entrar' && passo === 0 && (
             <form onSubmit={entrar} noValidate>
               <h1 className="mb-1 text-2xl font-semibold text-slate-900">Acesse sua conta</h1>
               <p className="mb-6 text-sm text-slate-600">Pacientes, médicos e equipe da clínica entram por aqui.</p>
@@ -234,7 +266,7 @@ export function TelaAcesso() {
             </form>
           )}
 
-          {!configurando && aba === 'entrar' && passo === 1 && (
+          {!configurando && !confirmar && aba === 'entrar' && passo === 1 && (
             <div>
               <h1 className="mb-1 text-2xl font-semibold text-slate-900">Verificação em duas etapas</h1>
               <p className="mb-6 text-sm text-slate-600">Abra o aplicativo autenticador e digite o código de 6 dígitos.</p>
@@ -267,7 +299,7 @@ export function TelaAcesso() {
             </div>
           )}
 
-          {!configurando && aba === 'criar' && !temConvite && (
+          {!configurando && !confirmar && aba === 'criar' && !temConvite && (
             <div>
               <h1 className="mb-1 text-2xl font-semibold text-slate-900">Criar conta de paciente</h1>
               <Aviso tom="info" className="mt-4">
@@ -276,13 +308,13 @@ export function TelaAcesso() {
             </div>
           )}
 
-          {!configurando && aba === 'criar' && temConvite && termos.isPending && (
+          {!configurando && !confirmar && aba === 'criar' && temConvite && termos.isPending && (
             <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
               <Icon name="arrow-repeat" className="animate-spin" /> Carregando os termos da clínica…
             </p>
           )}
 
-          {!configurando && aba === 'criar' && temConvite && termos.isError && (
+          {!configurando && !confirmar && aba === 'criar' && temConvite && termos.isError && (
             <div role="alert" className="rounded-lg bg-rose-50 px-3 py-3 text-sm text-rose-800 ring-1 ring-rose-200">
               <p className="flex gap-2">
                 <Icon name="exclamation-triangle" className="mt-0.5" />
@@ -294,7 +326,7 @@ export function TelaAcesso() {
             </div>
           )}
 
-          {!configurando && aba === 'criar' && temConvite && termos.isSuccess && !vigentes && (
+          {!configurando && !confirmar && aba === 'criar' && temConvite && termos.isSuccess && !vigentes && (
             <div>
               <h1 className="mb-1 text-2xl font-semibold text-slate-900">Criar conta de paciente</h1>
               <Aviso tom="alerta" className="mt-4">
@@ -303,7 +335,7 @@ export function TelaAcesso() {
             </div>
           )}
 
-          {!configurando && aba === 'criar' && temConvite && vigentes && (
+          {!configurando && !confirmar && aba === 'criar' && temConvite && vigentes && (
             <form onSubmit={cadastrar} noValidate>
               <div className="mb-5 flex items-center gap-3 rounded-xl bg-marca-50 p-3 text-sm text-marca-900 ring-1 ring-marca-100">
                 <Icon name="hospital" className="text-xl text-marca-700" />
@@ -431,10 +463,8 @@ export function TelaAcesso() {
           <div className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{vigentes.content}</div>
         </Modal>
       )}
-      <Modal open={modal === 'senha'} onClose={() => setModal(null)} title="Esqueci minha senha" footer={<Btn onClick={() => setModal(null)}>Entendi</Btn>}>
-        <p className="text-sm text-slate-700">
-          A redefinição de senha por e-mail ainda não está disponível. Procure a recepção ou a administração da sua clínica para liberar um novo acesso.
-        </p>
+      <Modal open={modal === 'senha'} onClose={() => setModal(null)} title="Esqueci minha senha">
+        {modal === 'senha' && <EsqueciSenha emailInicial={email} />}
       </Modal>
     </div>
   )

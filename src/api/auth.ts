@@ -21,6 +21,12 @@ export const authApi = {
   loginRecuperacao: (recoveryCode: string) => api<{ ok: true }>('/auth/login-2fa-recovery', { corpo: { recoveryCode } }),
   cadastrar: (dados: { fullName: string; email: string; password: string; clinicId: string; termsVersion: string }) =>
     api<{ id: string }>('/auth/register', { corpo: dados }),
+  /** As três chamadas abaixo respondem igual exista a conta ou não. */
+  reenviarConfirmacao: (email: string) => api<{ message: string }>('/auth/email/resend', { corpo: { email } }),
+  confirmarEmail: (userId: string, token: string) => api<{ ok: true }>('/auth/email/confirm', { corpo: { userId, token } }),
+  esqueciSenha: (email: string) => api<{ message: string }>('/auth/password/forgot', { corpo: { email } }),
+  redefinirSenha: (userId: string, token: string, newPassword: string) =>
+    api<{ ok: true }>('/auth/password/reset', { corpo: { userId, token, newPassword } }),
   sair: () => api<void>('/auth/logout', { corpo: {} }),
   setup2fa: () => api<Setup2fa>('/auth/2fa/setup', { corpo: {} }),
   ativar2fa: (code: string) => api<{ recoveryCodes: string[] }>('/auth/2fa/enable', { corpo: { code } }),

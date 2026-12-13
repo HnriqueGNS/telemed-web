@@ -2,11 +2,14 @@
 export class ErroApi extends Error {
   readonly status: number
   readonly detalhes: string[]
-  constructor(status: number, mensagem: string, detalhes: string[] = []) {
+  /** Indicadores que a API manda junto com o erro (ex.: invalidLink, requiresEmailConfirmation). */
+  readonly sinais: Record<string, unknown>
+  constructor(status: number, mensagem: string, detalhes: string[] = [], sinais: Record<string, unknown> = {}) {
     super(mensagem)
     this.name = 'ErroApi'
     this.status = status
     this.detalhes = detalhes
+    this.sinais = sinais
   }
 }
 
@@ -23,12 +26,13 @@ const PADRAO: Record<number, string> = {
 const GENERICA = 'Algo deu errado. Tente de novo em instantes.'
 
 function lerErro(status: number, dados: unknown): ErroApi {
-  const corpo = (dados ?? {}) as { error?: unknown; errors?: unknown }
+  const corpo = (dados !== null && typeof dados === 'object' ? dados : {}) as { error?: unknown; errors?: unknown }
   // A API devolve { error } com a mensagem em português, ou { errors: [...] } (Identity).
   // O ProblemDetails de validação traz { errors: { Campo: [...] } } em inglês: não é mostrado.
   const detalhes = Array.isArray(corpo.errors) ? corpo.errors.filter((e): e is string => typeof e === 'string') : []
   const mensagem = typeof corpo.error === 'string' ? corpo.error : (PADRAO[status] ?? GENERICA)
-  return new ErroApi(status, mensagem, detalhes)
+  const sinais = Object.fromEntries(Object.entries(corpo).filter(([k]) => k !== 'error' && k !== 'errors'))
+  return new ErroApi(status, mensagem, detalhes, sinais)
 }
 
 type Opcoes = { metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE'; corpo?: unknown; signal?: AbortSignal }
