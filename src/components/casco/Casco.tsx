@@ -5,11 +5,24 @@ import { ANO_ATUAL } from '../../lib/datas'
 import { NOME_PAPEL } from '../../lib/papeis'
 import { Avatar, Badge, Btn, Icon, Modal } from '../ui'
 
-const NAV = [
+type ItemNav = readonly [to: string, rotulo: string, icone: string]
+
+const NAV_EQUIPE: readonly ItemNav[] = [
   ['/painel', 'Painel', 'grid'],
   ['/agenda', 'Agenda', 'calendar'],
   ['/cadastros', 'Pacientes e médicos', 'people'],
-] as const
+]
+const NAV_ADMIN: readonly ItemNav[] = [['/pedidos-do-titular', 'Pedidos do titular', 'inbox']]
+// Paciente: só as telas dele (spec telas-do-paciente). "Minhas consultas" entra com a agenda (Etapa 4).
+const NAV_PACIENTE: readonly ItemNav[] = [
+  ['/painel', 'Início', 'house'],
+  ['/privacidade', 'Privacidade e termos', 'file-earmark-lock'],
+]
+
+function navDe(roles: readonly string[]): readonly ItemNav[] {
+  if (roles.includes('Patient') && roles.length === 1) return NAV_PACIENTE
+  return roles.includes('Admin') ? [...NAV_EQUIPE, ...NAV_ADMIN] : NAV_EQUIPE
+}
 
 type Props = { titulo: string; sub?: ReactNode; acao?: ReactNode; children: ReactNode }
 
@@ -20,6 +33,7 @@ export function Casco({ titulo, sub, acao, children }: Props) {
   const [menu, setMenu] = useState(false)
   const [conta, setConta] = useState(false)
   if (!me) return null
+  const NAV = navDe(me.roles)
 
   const classeTopo = ({ isActive }: { isActive: boolean }) =>
     `inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-200 ${
