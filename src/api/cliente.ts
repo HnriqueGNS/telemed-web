@@ -66,3 +66,26 @@ export async function api<T>(caminho: string, { metodo, corpo, signal }: Opcoes 
   if (!resp.ok) throw lerErro(resp.status, dados)
   return dados as T
 }
+
+/** Baixa um arquivo da API (ex.: a cópia dos dados), com o nome que o servidor mandou. */
+export async function apiArquivo(caminho: string): Promise<{ blob: Blob; nome: string | null }> {
+  const url = new URL(`/api${caminho}`, window.location.href)
+  let resp: Response
+  try {
+    resp = await fetch(url, { credentials: 'same-origin' })
+  } catch {
+    throw new ErroApi(0, PADRAO[0])
+  }
+  if (!resp.ok) {
+    const texto = await resp.text()
+    let dados: unknown
+    try {
+      dados = JSON.parse(texto)
+    } catch {
+      dados = null
+    }
+    throw lerErro(resp.status, dados)
+  }
+  const nome = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(resp.headers.get('Content-Disposition') ?? '')?.[1] ?? null
+  return { blob: await resp.blob(), nome: nome ? decodeURIComponent(nome) : null }
+}

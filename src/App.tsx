@@ -5,6 +5,8 @@ import { TelaConfirmarEmail } from './telas/acesso/TelaConfirmarEmail'
 import { TelaRedefinirSenha } from './telas/acesso/TelaRedefinirSenha'
 import { EmConstrucao } from './telas/comum/EmConstrucao'
 import { TelaPainel } from './telas/painel/TelaPainel'
+import { TelaPedidosTitular } from './telas/privacidade/TelaPedidosTitular'
+import { TelaPrivacidade } from './telas/privacidade/TelaPrivacidade'
 import { TelaSeguranca } from './telas/seguranca/TelaSeguranca'
 
 export function App() {
@@ -25,6 +27,8 @@ export function App() {
           element={<EmConstrucao titulo="Pacientes e médicos" texto="Os cadastros dependem dos endpoints de pacientes, médicos e clínica, previstos para a Etapa 3." />}
         />
         <Route path="/seguranca" element={<TelaSeguranca />} />
+        <Route path="/privacidade" element={<TelaPrivacidade />} />
+        <Route path="/pedidos-do-titular" element={<TelaPedidosTitular />} />
       </Route>
       <Route path="*" element={<Navigate to="/painel" replace />} />
     </Routes>
