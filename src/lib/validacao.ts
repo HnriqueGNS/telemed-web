@@ -64,3 +64,25 @@ export function nascimentoValido(v: string, hoje = new Date()) {
 
 export const hojeIso = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** 14 dígitos, não repetidos, com os dígitos verificadores corretos (mesma regra da API). */
+export function cnpjValido(v: string) {
+  const d = soDigitos(v)
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false
+  const digito = (pesos: number[]) => {
+    const soma = pesos.reduce((s, p, i) => s + Number(d[i]) * p, 0)
+    const resto = soma % 11
+    return resto < 2 ? 0 : 11 - resto
+  }
+  return digito([5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === Number(d[12]) && digito([6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === Number(d[13])
+}
+
+/** Máscara de digitação: 00.000.000/0000-00. */
+export function formatarCnpj(v: string) {
+  const d = soDigitos(v).slice(0, 14)
+  return d
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d)/, '$1-$2')
+}

@@ -13,8 +13,9 @@ import { LayoutPublico, RegrasSenha, Selo } from './recuperacao'
 const mensagem = (e: unknown) => (e instanceof ErroApi ? e.message : 'Algo deu errado. Tente de novo em instantes.')
 
 /**
- * Página do convite pessoal (/convite?u=&t=): o paciente cadastrado pela recepção cria a senha e aceita
- * os termos vigentes da clínica. O link vale 7 dias e uma única vez.
+ * Página do convite pessoal (/convite?u=&t=). O paciente cadastrado pela recepção cria a senha e aceita
+ * os termos vigentes da clínica; o médico só cria a senha e configura o 2FA ao entrar. O link vale 7 dias
+ * e uma única vez.
  */
 export function TelaConvite() {
   const navigate = useNavigate()
@@ -40,7 +41,9 @@ export function TelaConvite() {
     refetchOnWindowFocus: false,
   })
   const linkInvalido = convite.error instanceof ErroApi && convite.error.sinais.invalidLink === true
-  const clinica = convite.data?.clinicId ?? null
+  const medico = convite.data?.kind === 'doctor'
+  // O médico não aceita os termos do paciente: os termos só são buscados no convite de paciente.
+  const clinica = convite.data && !medico ? convite.data.clinicId : null
   const termos = useQuery({
     queryKey: chaveTermos(clinica),
     queryFn: ({ signal }) => termosApi.vigentes(clinica!, signal),
@@ -48,21 +51,22 @@ export function TelaConvite() {
     retry: false,
   })
   const vigentes = termos.data
+  const pronto = medico || !!vigentes
 
   const erros = {
     senha: !senhaValida(senha) && 'A senha ainda não atende a todos os requisitos.',
     conf: conf !== senha && 'As senhas não conferem.',
-    aceite: !aceite && 'Aceite os termos para criar o acesso.',
+    aceite: !medico && !aceite && 'Aceite os termos para criar o acesso.',
   }
 
   async function criar(e: FormEvent) {
     e.preventDefault()
     setTentou(true)
     setErro('')
-    if (!vigentes || Object.values(erros).some(Boolean)) return
+    if (!pronto || Object.values(erros).some(Boolean)) return
     setCarregando(true)
     try {
-      await authApi.aceitarConvite({ userId, token, password: senha, termsVersion: vigentes.version })
+      await authApi.aceitarConvite({ userId, token, password: senha, termsVersion: medico ? undefined : vigentes?.version })
       setSenha('')
       setConf('')
       setFase('feito')
@@ -101,7 +105,10 @@ export function TelaConvite() {
         <div>
           <Selo icone="check2-circle" tom="ok" />
           <h1 className="mb-1 text-2xl font-semibold text-slate-900">Acesso criado</h1>
-          <p className="mb-6 text-sm text-slate-600">Entre com o e-mail {convite.data?.email} e a senha que você acabou de criar.</p>
+          <p className="mb-6 text-sm text-slate-600">
+            Entre com o e-mail {convite.data?.email} e a senha que você acabou de criar.
+            {medico && ' Em seguida, configure a verificação em duas etapas com um aplicativo autenticador no celular.'}
+          </p>
           <Btn className="w-full" onClick={irParaLogin}>
             Entrar
           </Btn>
@@ -134,11 +141,13 @@ export function TelaConvite() {
         </div>
       )}
 
-      {fase === 'form' && convite.data && vigentes && (
+      {fase === 'form' && convite.data && pronto && (
         <form onSubmit={criar} noValidate>
           <h1 className="mb-1 text-2xl font-semibold text-slate-900">Olá, {convite.data.firstName}</h1>
           <p className="mb-5 text-sm text-slate-600">
-            A sua clínica cadastrou você no Telemed. Crie uma senha para acessar suas consultas e seus dados.
+            {medico
+              ? 'A sua clínica cadastrou você como médico no Telemed. Crie uma senha; no primeiro acesso, você vai configurar a verificação em duas etapas, obrigatória para ver dados clínicos.'
+              : 'A sua clínica cadastrou você no Telemed. Crie uma senha para acessar suas consultas e seus dados.'}
           </p>
           <Aviso>{erro}</Aviso>
           <div className="mb-4 flex items-center gap-3 rounded-xl bg-slate-50 p-3 text-sm ring-1 ring-slate-200">
@@ -170,23 +179,25 @@ export function TelaConvite() {
             onChange={(e) => setConf(e.target.value)}
             erro={tentou && erros.conf}
           />
-          <label className="mb-1 flex items-start gap-3 text-sm text-slate-800">
-            <input
-              type="checkbox"
-              checked={aceite}
-              onChange={(e) => setAceite(e.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-marca-700"
-              aria-invalid={tentou && erros.aceite ? true : undefined}
-              aria-describedby={tentou && erros.aceite ? 'erro-aceite-convite' : undefined}
-            />
-            <span>
-              Li e aceito os{' '}
-              <button type="button" className={linkClasse} onClick={() => setTermosAbertos(true)}>
-                Termos de Uso e a Política de Privacidade
-              </button>{' '}
-              (versão {vigentes.version}).
-            </span>
-          </label>
+          {vigentes && (
+            <label className="mb-1 flex items-start gap-3 text-sm text-slate-800">
+              <input
+                type="checkbox"
+                checked={aceite}
+                onChange={(e) => setAceite(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-marca-700"
+                aria-invalid={tentou && erros.aceite ? true : undefined}
+                aria-describedby={tentou && erros.aceite ? 'erro-aceite-convite' : undefined}
+              />
+              <span>
+                Li e aceito os{' '}
+                <button type="button" className={linkClasse} onClick={() => setTermosAbertos(true)}>
+                  Termos de Uso e a Política de Privacidade
+                </button>{' '}
+                (versão {vigentes.version}).
+              </span>
+            </label>
+          )}
           {tentou && erros.aceite && (
             <p id="erro-aceite-convite" className="mb-2 text-sm text-rose-700">
               {erros.aceite}

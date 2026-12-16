@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cpfValido, formatarCpf, formatarTelefone, guidValido, nascimentoValido, nomeCompleto, normalizarRecuperacao, senhaValida } from './validacao'
+import { cnpjValido, cpfValido, formatarCnpj, formatarCpf, formatarTelefone, guidValido, nascimentoValido, nomeCompleto, normalizarRecuperacao, senhaValida } from './validacao'
 
 describe('validacao', () => {
   it('aceita a senha só com todos os requisitos da API', () => {
@@ -46,5 +46,16 @@ describe('validacao', () => {
     expect(nascimentoValido('2026-12-16', hoje)).toBe(false)
     expect(nascimentoValido('1899-12-31', hoje)).toBe(false)
     expect(nascimentoValido('', hoje)).toBe(false)
+  })
+
+  it('CNPJ confere os dígitos verificadores e formata enquanto digita', () => {
+    expect(cnpjValido('11.222.333/0001-81')).toBe(true)
+    expect(cnpjValido('11222333000181')).toBe(true)
+    expect(cnpjValido('11.222.333/0001-82')).toBe(false)
+    expect(cnpjValido('11.111.111/1111-11')).toBe(false)
+    expect(cnpjValido('1122233300018')).toBe(false)
+    expect(formatarCnpj('11222')).toBe('11.222')
+    expect(formatarCnpj('112223330001')).toBe('11.222.333/0001')
+    expect(formatarCnpj('11222333000181999')).toBe('11.222.333/0001-81')
   })
 })
