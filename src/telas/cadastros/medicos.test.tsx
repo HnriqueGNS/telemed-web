@@ -83,6 +83,7 @@ function servidorDaClinica(me: Me) {
       return HttpResponse.json({ ok: true }, { status: 202 })
     }),
     http.get('*/api/clinic', () => HttpResponse.json(CLINICA)),
+    http.get('*/api/admin/terms', () => HttpResponse.json([])),
   )
   return chamadas
 }
@@ -210,11 +211,44 @@ describe('Dados da clínica', () => {
     expect(corpo).toEqual({ name: 'Clínica Vida Plena', cnpj: '11.222.333/0001-81', address: 'Rua das Acácias, 250 · São Paulo/SP' })
   })
 
+  it('o admin publica os primeiros termos, sem os quais o paciente não cria acesso', async () => {
+    servidorDaClinica(ADMIN)
+    const publicadas: { version: string; content: string; changes: string[]; effectiveFrom: string }[] = []
+    let corpo: unknown = null
+    servidor.use(
+      http.get('*/api/admin/terms', () => HttpResponse.json(publicadas)),
+      http.post('*/api/admin/terms', async ({ request }) => {
+        corpo = await request.json()
+        publicadas.unshift({ ...(corpo as { version: string; content: string; changes: string[] }), effectiveFrom: '2026-12-16T12:00:00Z' })
+        return HttpResponse.json({ version: '1.0' }, { status: 201 })
+      }),
+    )
+    const { usuario } = renderizar('/cadastros/clinica')
+    expect(
+      await screen.findByText('A clínica ainda não publicou os termos. Sem eles, os pacientes não conseguem criar o acesso.'),
+    ).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Publicar os termos' }))
+    const popup = await screen.findByRole('dialog', { name: 'Publicar os termos' })
+    expect(within(popup).getByLabelText('Versão')).toHaveValue('1.0')
+    expect(within(popup).queryByLabelText('O que mudou (opcional)')).not.toBeInTheDocument()
+
+    await usuario.click(within(popup).getByRole('button', { name: 'Publicar' }))
+    expect(within(popup).getByText('Cole o texto completo dos termos.')).toBeInTheDocument()
+    expect(corpo).toBeNull()
+
+    await usuario.type(within(popup).getByLabelText('Texto dos termos'), 'Termos de Uso e Política de Privacidade de teste da clínica.')
+    await usuario.click(within(popup).getByRole('button', { name: 'Publicar' }))
+    expect(await screen.findByText('Versão 1.0 publicada. Ela já vale para novos cadastros.')).toBeInTheDocument()
+    expect(corpo).toEqual({ version: '1.0', content: 'Termos de Uso e Política de Privacidade de teste da clínica.', changes: [] })
+    expect(await screen.findByRole('button', { name: 'Publicar nova versão' })).toBeInTheDocument()
+  })
+
   it('a recepção só consulta', async () => {
     servidorDaClinica(RECEPCAO)
     renderizar('/cadastros/clinica')
     expect(await screen.findByText('Clínica Vida Plena')).toBeInTheDocument()
     expect(screen.getByText('Só a administração altera os dados da clínica.')).toBeInTheDocument()
+    expect(screen.queryByText('Termos de uso e privacidade')).not.toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument())
   })
 })

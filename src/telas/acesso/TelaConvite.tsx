@@ -14,7 +14,7 @@ const mensagem = (e: unknown) => (e instanceof ErroApi ? e.message : 'Algo deu e
 
 /**
  * Página do convite pessoal (/convite?u=&t=). O paciente cadastrado pela recepção cria a senha e aceita
- * os termos vigentes da clínica; o médico só cria a senha e configura o 2FA ao entrar. O link vale 7 dias
+ * os termos vigentes da clínica; o médico e o admin só criam a senha e configuram o 2FA ao entrar. O link vale 7 dias
  * e uma única vez.
  */
 export function TelaConvite() {
@@ -41,9 +41,10 @@ export function TelaConvite() {
     refetchOnWindowFocus: false,
   })
   const linkInvalido = convite.error instanceof ErroApi && convite.error.sinais.invalidLink === true
-  const medico = convite.data?.kind === 'doctor'
-  // O médico não aceita os termos do paciente: os termos só são buscados no convite de paciente.
-  const clinica = convite.data && !medico ? convite.data.clinicId : null
+  // Médico e admin (equipe) não aceitam os termos do paciente: criam a senha e configuram o 2FA ao entrar.
+  // Lista fechada: qualquer outro valor segue o fluxo do paciente, que exige o aceite dos termos.
+  const equipe = convite.data?.kind === 'doctor' || convite.data?.kind === 'admin'
+  const clinica = convite.data && !equipe ? convite.data.clinicId : null
   const termos = useQuery({
     queryKey: chaveTermos(clinica),
     queryFn: ({ signal }) => termosApi.vigentes(clinica!, signal),
@@ -51,12 +52,12 @@ export function TelaConvite() {
     retry: false,
   })
   const vigentes = termos.data
-  const pronto = medico || !!vigentes
+  const pronto = equipe || !!vigentes
 
   const erros = {
     senha: !senhaValida(senha) && 'A senha ainda não atende a todos os requisitos.',
     conf: conf !== senha && 'As senhas não conferem.',
-    aceite: !medico && !aceite && 'Aceite os termos para criar o acesso.',
+    aceite: !equipe && !aceite && 'Aceite os termos para criar o acesso.',
   }
 
   async function criar(e: FormEvent) {
@@ -66,7 +67,7 @@ export function TelaConvite() {
     if (!pronto || Object.values(erros).some(Boolean)) return
     setCarregando(true)
     try {
-      await authApi.aceitarConvite({ userId, token, password: senha, termsVersion: medico ? undefined : vigentes?.version })
+      await authApi.aceitarConvite({ userId, token, password: senha, termsVersion: equipe ? undefined : vigentes?.version })
       setSenha('')
       setConf('')
       setFase('feito')
@@ -107,7 +108,7 @@ export function TelaConvite() {
           <h1 className="mb-1 text-2xl font-semibold text-slate-900">Acesso criado</h1>
           <p className="mb-6 text-sm text-slate-600">
             Entre com o e-mail {convite.data?.email} e a senha que você acabou de criar.
-            {medico && ' Em seguida, configure a verificação em duas etapas com um aplicativo autenticador no celular.'}
+            {equipe && ' Em seguida, configure a verificação em duas etapas com um aplicativo autenticador no celular.'}
           </p>
           <Btn className="w-full" onClick={irParaLogin}>
             Entrar
@@ -145,8 +146,8 @@ export function TelaConvite() {
         <form onSubmit={criar} noValidate>
           <h1 className="mb-1 text-2xl font-semibold text-slate-900">Olá, {convite.data.firstName}</h1>
           <p className="mb-5 text-sm text-slate-600">
-            {medico
-              ? 'A sua clínica cadastrou você como médico no Telemed. Crie uma senha; no primeiro acesso, você vai configurar a verificação em duas etapas, obrigatória para ver dados clínicos.'
+            {equipe
+              ? `${convite.data.kind === 'admin' ? 'Você foi cadastrado como administrador da clínica' : 'A sua clínica cadastrou você como médico'} no Telemed. Crie uma senha; no primeiro acesso, você vai configurar a verificação em duas etapas, obrigatória para ver dados clínicos.`
               : 'A sua clínica cadastrou você no Telemed. Crie uma senha para acessar suas consultas e seus dados.'}
           </p>
           <Aviso>{erro}</Aviso>

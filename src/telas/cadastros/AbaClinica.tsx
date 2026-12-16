@@ -6,19 +6,23 @@ import { Aviso, Btn, Cartao, Icon, Input } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
 import { cnpjValido, formatarCnpj } from '../../lib/validacao'
 import { CarregandoBloco, FalhaBloco } from './Blocos'
+import { TermosClinica } from './TermosClinica'
 
-/** Aba Clínica: a equipe consulta; só o admin altera nome, CNPJ e endereço. */
+/** Aba Clínica: a equipe consulta; só o admin altera nome, CNPJ e endereço e publica os termos. */
 export function AbaClinica({ admin }: { admin: boolean }) {
   const dados = useQuery({ queryKey: CHAVE_CLINICA, queryFn: ({ signal }) => clinicaApi.dados(signal) })
   const c = dados.data
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <Cartao titulo="Dados da clínica" corpo={c ? 'p-5' : 'p-0'}>
-        {dados.isPending && <CarregandoBloco />}
-        {dados.isError && <FalhaBloco erro={dados.error} onTentar={() => void dados.refetch()} />}
-        {c && (admin ? <FormClinica key={c.id} c={c} /> : <DadosLeitura c={c} />)}
-      </Cartao>
+      <div className="space-y-6">
+        <Cartao titulo="Dados da clínica" corpo={c ? 'p-5' : 'p-0'}>
+          {dados.isPending && <CarregandoBloco />}
+          {dados.isError && <FalhaBloco erro={dados.error} onTentar={() => void dados.refetch()} />}
+          {c && (admin ? <FormClinica key={c.id} c={c} /> : <DadosLeitura c={c} />)}
+        </Cartao>
+        {admin && <TermosClinica />}
+      </div>
       <Cartao titulo="Equipe e acesso">
         <ul className="space-y-3 text-sm text-slate-700">
           <li className="flex justify-between">
