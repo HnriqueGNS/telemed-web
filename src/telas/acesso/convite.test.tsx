@@ -98,6 +98,34 @@ describe('Convite pessoal', () => {
     expect(enviadas).toEqual(['1.0', '2.0'])
   })
 
+  it('convite de médico cria só a senha, sem os termos do paciente, e avisa do 2FA', async () => {
+    let aceito: unknown = null
+    let termosPedidos = 0
+    servidor.use(
+      http.post('*/api/auth/invite/check', () => HttpResponse.json({ ...CONVITE, firstName: 'Carlos', kind: 'doctor' })),
+      http.get('*/api/clinics/:id/terms/current', () => {
+        termosPedidos++
+        return HttpResponse.json(TERMOS)
+      }),
+      http.post('*/api/auth/invite/accept', async ({ request }) => {
+        aceito = await request.json()
+        return HttpResponse.json({ ok: true })
+      }),
+    )
+    const { usuario } = renderizar(LINK)
+    expect(await screen.findByRole('heading', { name: 'Olá, Carlos' })).toBeInTheDocument()
+    expect(screen.getByText(/cadastrou você como médico/)).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Senha'), SENHA)
+    await usuario.type(screen.getByLabelText('Confirmar senha'), SENHA)
+    await usuario.click(screen.getByRole('button', { name: 'Criar acesso' }))
+    expect(await screen.findByRole('heading', { name: 'Acesso criado' })).toBeInTheDocument()
+    expect(screen.getByText(/configure a verificação em duas etapas/)).toBeInTheDocument()
+    expect(aceito).toEqual({ userId: USER, token: 'dG9rZW4tZGUtY29udml0ZQ', password: SENHA })
+    expect(termosPedidos).toBe(0)
+  })
+
   it('convite usado em outra aba vira a tela de link inválido', async () => {
     servidor.use(
       http.post('*/api/auth/invite/check', () => HttpResponse.json(CONVITE)),
