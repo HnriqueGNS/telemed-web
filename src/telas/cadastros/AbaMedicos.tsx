@@ -5,6 +5,7 @@ import { CHAVE_CLINICA, CHAVE_MEDICOS, ESPECIALIDADES, UFS, medicosApi, type Ace
 import { Aviso, Avatar, Badge, Btn, Cartao, Icon, Input, Modal, Select, Vazio } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
 import { emailValido, nomeCompleto, soDigitos } from '../../lib/validacao'
+import { AgendaMedico } from './AgendaMedico'
 import { CarregandoBloco, FalhaBloco } from './Blocos'
 
 function BadgeMedico({ a }: { a: AcessoMedico }) {
@@ -157,6 +158,7 @@ function DetalheMedico({
   const client = useQueryClient()
   const [erro, setErro] = useState('')
   const [confirmar, setConfirmar] = useState(false)
+  const [agenda, setAgenda] = useState(false)
 
   const convite = useMutation({
     mutationFn: () => medicosApi.reenviarConvite(m.id),
@@ -189,6 +191,8 @@ function DetalheMedico({
   const desativado = m.access === 'deactivated'
   const podeEditar = editor && !desativado
   const podeSituacao = admin && !proprio
+
+  if (agenda) return <AgendaMedico m={m} editor={editor && !desativado} onClose={() => setAgenda(false)} />
 
   if (confirmar) {
     return (
@@ -223,30 +227,31 @@ function DetalheMedico({
       sub={`${m.specialty} · CRM ${m.crm}/${m.crmState}`}
       largura="620px"
       footer={
-        podeEditar || podeSituacao ? (
-          <>
-            {podeSituacao && !desativado && (
-              <Btn variante="s" onClick={() => setConfirmar(true)}>
-                <Icon name="person-slash" /> Desativar acesso
-              </Btn>
-            )}
-            {podeSituacao && desativado && (
-              <Btn variante="s" carregando={situacao.isPending} onClick={() => situacao.mutate()}>
-                <Icon name="person-check" /> Reativar acesso
-              </Btn>
-            )}
-            {podeEditar && m.access === 'invited' && (
-              <Btn variante="s" carregando={convite.isPending} onClick={() => convite.mutate()}>
-                <Icon name="envelope" /> Reenviar convite
-              </Btn>
-            )}
-            {podeEditar && (
-              <Btn onClick={onEditar}>
-                <Icon name="pencil" /> Editar dados
-              </Btn>
-            )}
-          </>
-        ) : undefined
+        <>
+          <Btn variante="s" onClick={() => setAgenda(true)}>
+            <Icon name="calendar-week" /> Agenda do médico
+          </Btn>
+          {podeSituacao && !desativado && (
+            <Btn variante="s" onClick={() => setConfirmar(true)}>
+              <Icon name="person-slash" /> Desativar acesso
+            </Btn>
+          )}
+          {podeSituacao && desativado && (
+            <Btn variante="s" carregando={situacao.isPending} onClick={() => situacao.mutate()}>
+              <Icon name="person-check" /> Reativar acesso
+            </Btn>
+          )}
+          {podeEditar && m.access === 'invited' && (
+            <Btn variante="s" carregando={convite.isPending} onClick={() => convite.mutate()}>
+              <Icon name="envelope" /> Reenviar convite
+            </Btn>
+          )}
+          {podeEditar && (
+            <Btn onClick={onEditar}>
+              <Icon name="pencil" /> Editar dados
+            </Btn>
+          )}
+        </>
       }
     >
       <Aviso>{erro}</Aviso>

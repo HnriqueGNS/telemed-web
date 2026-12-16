@@ -53,7 +53,7 @@ Todas as telas seguem o padrão "Equilibrada": faixa azul-petróleo (`marca-900`
 - [x] Segurança da conta (ativar e desativar o 2FA)
 - [x] Privacidade e termos e pedidos do titular
 - [x] Pacientes, médicos e clínica (inclui a publicação dos termos pelo admin)
-- [ ] Agenda e agendamento
+- [ ] Agenda e agendamento (em andamento: tela Agenda da equipe e grade de cada médico; faltam as telas do paciente)
 - [ ] Painel inicial
 
 As telas ainda não desenvolvidas aparecem como "em desenvolvimento" dentro do casco, para a navegação funcionar desde já.

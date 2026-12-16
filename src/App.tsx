@@ -4,7 +4,7 @@ import { TelaAcesso } from './telas/acesso/TelaAcesso'
 import { TelaConfirmarEmail } from './telas/acesso/TelaConfirmarEmail'
 import { TelaConvite } from './telas/acesso/TelaConvite'
 import { TelaRedefinirSenha } from './telas/acesso/TelaRedefinirSenha'
-import { EmConstrucao } from './telas/comum/EmConstrucao'
+import { TelaAgenda } from './telas/agenda/TelaAgenda'
 import { TelaCadastros } from './telas/cadastros/TelaCadastros'
 import { TelaPainel } from './telas/painel/TelaPainel'
 import { TelaPedidosTitular } from './telas/privacidade/TelaPedidosTitular'
@@ -21,10 +21,7 @@ export function App() {
       <Route path="/convite" element={<TelaConvite />} />
       <Route element={<RotaProtegida />}>
         <Route path="/painel" element={<TelaPainel />} />
-        <Route
-          path="/agenda"
-          element={<EmConstrucao titulo="Agenda" sub="Consultas da clínica" texto="A agenda depende da entidade de consultas na API, prevista para a Etapa 4." />}
-        />
+        <Route path="/agenda" element={<TelaAgenda />} />
         <Route path="/cadastros/:aba?" element={<TelaCadastros />} />
         <Route path="/seguranca" element={<TelaSeguranca />} />
         <Route path="/privacidade" element={<TelaPrivacidade />} />
