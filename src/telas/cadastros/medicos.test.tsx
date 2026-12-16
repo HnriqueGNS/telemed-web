@@ -177,8 +177,12 @@ describe('Médicos', () => {
     await usuario.click(await screen.findByRole('button', { name: /Dra\. Beatriz Rocha/ }))
     const popup = await screen.findByRole('dialog', { name: 'Dra. Beatriz Rocha' })
     expect(within(popup).getByText('beatriz.rocha@exemplo.com.br')).toBeInTheDocument()
-    // Só o botão de fechar o popup.
-    expect(within(popup).getAllByRole('button')).toHaveLength(1)
+    // Só fechar o popup e ver a agenda do médico (sem editar).
+    expect(
+      within(popup)
+        .getAllByRole('button')
+        .map((b) => b.textContent?.trim() || b.getAttribute('aria-label')),
+    ).toEqual(['Fechar', 'Agenda do médico'])
     expect(screen.queryByRole('button', { name: 'Novo médico' })).not.toBeInTheDocument()
   })
 })
