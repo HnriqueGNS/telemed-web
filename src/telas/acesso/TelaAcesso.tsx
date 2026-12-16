@@ -8,14 +8,25 @@ import { CHAVE_ME, useSair, useSessao } from '../../auth/sessao'
 import { Abas, Aviso, Btn, Etapas, Icon, Input, Modal, OlhoSenha, OtpInput, linkClasse } from '../../components/ui'
 import { ANO_ATUAL, dataCurta } from '../../lib/datas'
 import { faltaConfigurar2fa } from '../../lib/papeis'
-import { REGRAS_SENHA, emailValido, guidValido, normalizarRecuperacao, senhaValida } from '../../lib/validacao'
+import {
+  REGRAS_SENHA,
+  cpfValido,
+  emailValido,
+  formatarCpf,
+  guidValido,
+  hojeIso,
+  nascimentoValido,
+  nomeCompleto,
+  normalizarRecuperacao,
+  senhaValida,
+} from '../../lib/validacao'
 import { Carregando } from '../comum/Estados'
 import { Configurar2FA } from './Configurar2FA'
 import { PainelMarca } from './PainelMarca'
 import { ConfirmeEmail, EsqueciSenha } from './recuperacao'
 
 type Aba = 'entrar' | 'criar'
-const CADASTRO_VAZIO = { nome: '', email: '', senha: '', confirma: '', aceite: false }
+const CADASTRO_VAZIO = { nome: '', cpf: '', nascimento: '', email: '', senha: '', confirma: '', aceite: false }
 /** Só volta para caminhos internos do app ("/agenda"), nunca para outro site ("//exemplo.com"). */
 const destinoSeguro = (v: unknown) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : '/painel')
 const mensagem = (e: unknown) => (e instanceof ErroApi ? e.message : 'Algo deu errado. Tente de novo em instantes.')
@@ -136,7 +147,9 @@ export function TelaAcesso() {
   }
 
   const erros = {
-    nome: cad.nome.trim().length < 3 && 'Informe seu nome completo.',
+    nome: !nomeCompleto(cad.nome) && 'Informe nome e sobrenome.',
+    cpf: !cpfValido(cad.cpf) && 'CPF inválido.',
+    nascimento: !nascimentoValido(cad.nascimento) && 'Informe uma data de nascimento válida.',
     email: !emailValido(cad.email) && 'Informe um e-mail válido.',
     senha: !senhaValida(cad.senha) && 'A senha ainda não atende a todos os requisitos.',
     confirma: cad.confirma !== cad.senha && 'As senhas não conferem.',
@@ -156,15 +169,17 @@ export function TelaAcesso() {
         email: cad.email.trim(),
         password: cad.senha,
         clinicId: clinica,
+        cpf: cad.cpf,
+        birthDate: cad.nascimento,
         termsVersion: vigentes.version,
       })
       setEmail(cad.email.trim())
-      // Guarda nome e e-mail para "Corrigir o e-mail"; senha e aceite são pedidos de novo.
+      // Guarda nome e e-mail para "Corrigir o e-mail"; CPF, nascimento, senha e aceite são pedidos de novo.
       setCad({ ...CADASTRO_VAZIO, nome: cad.nome, email: cad.email.trim() })
       setTentou(false)
       setConfirmar({ email: cad.email.trim(), acabouDeEnviar: true })
     } catch (err) {
-      if (err instanceof ErroApi && err.status === 409) {
+      if (err instanceof ErroApi && err.status === 409 && typeof err.sinais.currentVersion === 'string') {
         // A clínica publicou outra versão enquanto a pessoa preenchia: lê de novo e pede um novo aceite.
         setCad((c) => ({ ...c, aceite: false }))
         setErro(err.message)
@@ -178,7 +193,7 @@ export function TelaAcesso() {
     }
   }
 
-  const mudarCad = (k: 'nome' | 'email' | 'senha' | 'confirma') => (e: { target: { value: string } }) => setCad({ ...cad, [k]: e.target.value })
+  const mudarCad = (k: 'nome' | 'nascimento' | 'email' | 'senha' | 'confirma') => (e: { target: { value: string } }) => setCad({ ...cad, [k]: e.target.value })
   const olho = <OlhoSenha ver={ver} setVer={setVer} />
 
   return (
@@ -344,6 +359,29 @@ export function TelaAcesso() {
                 </span>
               </div>
               <Input id="c-nome" label="Nome completo" autoComplete="name" value={cad.nome} onChange={mudarCad('nome')} erro={tentou && erros.nome} />
+              <div className="grid gap-x-3 sm:grid-cols-2">
+                <Input
+                  id="c-cpf"
+                  label="CPF"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="000.000.000-00"
+                  value={cad.cpf}
+                  onChange={(e) => setCad({ ...cad, cpf: formatarCpf(e.target.value) })}
+                  erro={tentou && erros.cpf}
+                  ajuda="Guardado criptografado."
+                />
+                <Input
+                  id="c-nasc"
+                  label="Data de nascimento"
+                  type="date"
+                  max={hojeIso()}
+                  autoComplete="bday"
+                  value={cad.nascimento}
+                  onChange={mudarCad('nascimento')}
+                  erro={tentou && erros.nascimento}
+                />
+              </div>
               <Input id="c-email" label="E-mail" type="email" autoComplete="email" value={cad.email} onChange={mudarCad('email')} erro={tentou && erros.email} />
               <div className="grid gap-x-3 sm:grid-cols-2">
                 <Input
