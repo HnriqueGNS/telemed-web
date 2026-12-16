@@ -25,6 +25,9 @@ const CONVITE = '/acesso?clinica=11111111-1111-1111-1111-111111111111'
 // Dados fictícios.
 async function preencherCadastro(usuario: ReturnType<typeof renderizar>['usuario']) {
   await usuario.type(await screen.findByLabelText('Nome completo'), 'Mariana Alves')
+  // CPF fictício (dígitos verificadores válidos), digitado sem pontuação.
+  await usuario.type(screen.getByLabelText('CPF'), '52998224725')
+  await usuario.type(screen.getByLabelText('Data de nascimento'), '1988-03-14')
   await usuario.type(screen.getByLabelText('E-mail'), 'mariana.alves@exemplo.com.br')
   await usuario.type(screen.getByLabelText('Senha'), 'Telemed@2026')
   await usuario.type(screen.getByLabelText('Confirmar senha'), 'Telemed@2026')
@@ -177,12 +180,15 @@ describe('Tela de Acesso', () => {
     )
     const { usuario } = renderizar(CONVITE)
     await usuario.click(await screen.findByRole('button', { name: 'Criar conta' }))
-    expect(screen.getByText('Informe seu nome completo.')).toBeInTheDocument()
+    expect(screen.getByText('Informe nome e sobrenome.')).toBeInTheDocument()
+    expect(screen.getByText('CPF inválido.')).toBeInTheDocument()
+    expect(screen.getByText('Informe uma data de nascimento válida.')).toBeInTheDocument()
     expect(screen.getByText('A senha ainda não atende a todos os requisitos.')).toBeInTheDocument()
     expect(screen.getByText('Aceite os termos para criar a conta.')).toBeInTheDocument()
     expect(corpo).toBeNull()
 
     await preencherCadastro(usuario)
+    expect(screen.getByLabelText('CPF')).toHaveValue('529.982.247-25')
     await usuario.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
     await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
 
@@ -195,12 +201,15 @@ describe('Tela de Acesso', () => {
     expect(screen.getByLabelText('Nome completo')).toHaveValue('Mariana Alves')
     expect(screen.getByLabelText('E-mail')).toHaveValue('mariana.alves@exemplo.com.br')
     expect(screen.getByLabelText('Senha')).toHaveValue('')
+    expect(screen.getByLabelText('CPF')).toHaveValue('')
     expect(screen.getByRole('checkbox', { name: /Li e aceito/ })).not.toBeChecked()
     expect(corpo).toEqual({
       fullName: 'Mariana Alves',
       email: 'mariana.alves@exemplo.com.br',
       password: 'Telemed@2026',
       clinicId: '11111111-1111-1111-1111-111111111111',
+      cpf: '529.982.247-25',
+      birthDate: '1988-03-14',
       termsVersion: '1.0',
     })
   })
@@ -263,6 +272,17 @@ describe('Tela de Acesso', () => {
     await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
     expect(await screen.findByRole('heading', { name: 'Confirme seu e-mail' })).toBeInTheDocument()
     expect(enviadas).toEqual(['1.0', '2.0'])
+  })
+
+  it('CPF já cadastrado mostra a mensagem neutra da API, sem pedir novo aceite', async () => {
+    const neutra = 'Não foi possível concluir o cadastro com estes dados. Se você já é paciente da clínica, fale com a recepção.'
+    servidor.use(http.post('*/api/auth/register', () => HttpResponse.json({ error: neutra }, { status: 409 })))
+    const { usuario } = renderizar(CONVITE)
+    await preencherCadastro(usuario)
+    await usuario.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
+    await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(neutra)
+    expect(screen.getByRole('checkbox', { name: /Li e aceito/ })).toBeChecked()
   })
 
   it('erros do Identity viram mensagem neutra em português', async () => {
