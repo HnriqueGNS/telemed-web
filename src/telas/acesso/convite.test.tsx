@@ -98,6 +98,25 @@ describe('Convite pessoal', () => {
     expect(enviadas).toEqual(['1.0', '2.0'])
   })
 
+  it('convite do admin da clínica cria só a senha, sem os termos do paciente', async () => {
+    let aceito: unknown = null
+    servidor.use(
+      http.post('*/api/auth/invite/check', () => HttpResponse.json({ ...CONVITE, firstName: 'Rosa', kind: 'admin' })),
+      http.post('*/api/auth/invite/accept', async ({ request }) => {
+        aceito = await request.json()
+        return HttpResponse.json({ ok: true })
+      }),
+    )
+    const { usuario } = renderizar(LINK)
+    expect(await screen.findByText(/cadastrado como administrador da clínica/)).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    await usuario.type(screen.getByLabelText('Senha'), SENHA)
+    await usuario.type(screen.getByLabelText('Confirmar senha'), SENHA)
+    await usuario.click(screen.getByRole('button', { name: 'Criar acesso' }))
+    expect(await screen.findByRole('heading', { name: 'Acesso criado' })).toBeInTheDocument()
+    expect(aceito).toEqual({ userId: USER, token: 'dG9rZW4tZGUtY29udml0ZQ', password: SENHA })
+  })
+
   it('convite de médico cria só a senha, sem os termos do paciente, e avisa do 2FA', async () => {
     let aceito: unknown = null
     let termosPedidos = 0

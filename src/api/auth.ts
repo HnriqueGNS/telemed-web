@@ -29,8 +29,8 @@ export const authApi = {
     api<{ ok: true }>('/auth/password/reset', { corpo: { userId, token, newPassword } }),
   /** Convite pessoal da recepção: confere o link e depois cria a senha com o aceite dos termos. */
   conferirConvite: (userId: string, token: string) =>
-    api<{ firstName: string; email: string; clinicId: string; kind: 'patient' | 'doctor' }>('/auth/invite/check', { corpo: { userId, token } }),
-  /** termsVersion: obrigatória no convite de paciente; o médico não envia. */
+    api<{ firstName: string; email: string; clinicId: string; kind: 'patient' | 'doctor' | 'admin' }>('/auth/invite/check', { corpo: { userId, token } }),
+  /** termsVersion: obrigatória no convite de paciente; médico e admin não enviam. */
   aceitarConvite: (dados: { userId: string; token: string; password: string; termsVersion?: string }) =>
     api<{ ok: true }>('/auth/invite/accept', { corpo: dados }),
   sair: () => api<void>('/auth/logout', { corpo: {} }),

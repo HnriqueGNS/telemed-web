@@ -50,12 +50,17 @@ Todas as telas seguem o padrão "Equilibrada": faixa azul-petróleo (`marca-900`
 ## Telas
 
 - [x] Acesso: login, 2FA, código de recuperação, cadastro de paciente por convite e configuração obrigatória do 2FA para médico e admin
-- [ ] Segurança da conta (ativar e desativar o 2FA)
-- [ ] Pacientes, médicos e clínica
+- [x] Segurança da conta (ativar e desativar o 2FA)
+- [x] Privacidade e termos e pedidos do titular
+- [x] Pacientes, médicos e clínica (inclui a publicação dos termos pelo admin)
 - [ ] Agenda e agendamento
 - [ ] Painel inicial
 
 As telas ainda não desenvolvidas aparecem como "em desenvolvimento" dentro do casco, para a navegação funcionar desde já.
+
+## Implantação
+
+O `Dockerfile` gera a imagem do front: build com Node e entrega estática por nginx sem privilégios, na porta 8080, com CSP e cache dos arquivos com hash (`deploy/nginx.conf`). A imagem não encaminha `/api`: quem faz isso é o proxy de borda. O conjunto completo (Caddy com HTTPS, API, front, banco e backup) e o passo a passo estão no guia de implantação do repositório [telemed](https://github.com/HnriqueGNS/telemed/blob/main/docs/implantacao.md). O CI (`.github/workflows/ci.yml`) roda lint, testes, build, `npm audit` das dependências de produção e constrói a imagem.
 
 ## Privacidade
 

@@ -18,6 +18,11 @@ export const termosApi = {
       throw e
     }
   },
+  /** Só o admin: todas as versões publicadas, da mais recente para a mais antiga. */
+  publicadas: (signal?: AbortSignal) => api<Termos[]>('/admin/terms', { signal }),
+  /** Só o admin. Vale na hora: pacientes com a versão anterior precisam aceitar de novo. */
+  publicar: (dados: { version: string; content: string; changes: string[] }) => api<{ version: string }>('/admin/terms', { corpo: dados }),
 }
 
 export const chaveTermos = (clinicId: string | null) => ['termos', clinicId] as const
+export const CHAVE_TERMOS_ADMIN = ['termos-admin'] as const
