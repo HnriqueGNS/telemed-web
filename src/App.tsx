@@ -10,11 +10,13 @@ import { TelaAgenda } from './telas/agenda/TelaAgenda'
 import { CarregandoBloco } from './telas/cadastros/Blocos'
 import { TelaCadastros } from './telas/cadastros/TelaCadastros'
 import { TelaPainel } from './telas/painel/TelaPainel'
+import { TelaMeusDocumentos } from './telas/paciente/TelaMeusDocumentos'
 import { TelaMinhasConsultas } from './telas/paciente/TelaMinhasConsultas'
 import { TelaPedidosTitular } from './telas/privacidade/TelaPedidosTitular'
 import { TelaPrivacidade } from './telas/privacidade/TelaPrivacidade'
 import { TelaProntuario } from './telas/prontuario/TelaProntuario'
 import { TelaSeguranca } from './telas/seguranca/TelaSeguranca'
+import { TelaValidar } from './telas/validar/TelaValidar'
 
 // A teleconsulta traz o cliente de vídeo (LiveKit, ~500 kB): só carrega quando alguém abre a sala.
 const TelaTeleconsulta = lazy(() => import('./telas/teleconsulta/TelaTeleconsulta').then((m) => ({ default: m.TelaTeleconsulta })))
@@ -27,6 +29,8 @@ export function App() {
       <Route path="/confirmar-email" element={<TelaConfirmarEmail />} />
       <Route path="/redefinir-senha" element={<TelaRedefinirSenha />} />
       <Route path="/convite" element={<TelaConvite />} />
+      {/* Verificação pública dos documentos (QR impresso no PDF): sem sessão. */}
+      <Route path="/validar/:codigo?" element={<TelaValidar />} />
       <Route element={<RotaProtegida />}>
         <Route path="/painel" element={<TelaPainel />} />
         <Route
@@ -42,6 +46,14 @@ export function App() {
           element={
             <SoPaciente>
               <TelaMinhasConsultas />
+            </SoPaciente>
+          }
+        />
+        <Route
+          path="/documentos"
+          element={
+            <SoPaciente>
+              <TelaMeusDocumentos />
             </SoPaciente>
           }
         />

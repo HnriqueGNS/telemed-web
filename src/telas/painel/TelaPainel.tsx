@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { Fragment, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CHAVE_RESUMO, agendaApi, ativa, chaveConsultas, resumoApi, type Consulta } from '../../api/agenda'
 import { CHAVE_MEDICOS, medicosApi } from '../../api/medicos'
 import { useSessao } from '../../auth/sessao'
 import { Casco } from '../../components/casco/Casco'
-import { Badge, Cartao, Icon, Vazio } from '../../components/ui'
+import { Aviso, Badge, Cartao, Icon, Vazio } from '../../components/ui'
 import { diaPorExtenso, saudacao } from '../../lib/datas'
 import { hojeNaClinica, horaNaClinica, minutosNaClinica, rotuloDia, somarDias } from '../../lib/horario'
 import { primeiroNome } from '../../lib/nomes'
@@ -32,6 +32,9 @@ const LINK = 'font-semibold text-marca-700 underline-offset-2 hover:underline'
 function PainelEquipe() {
   const { data: me } = useSessao()
   const navigate = useNavigate()
+  // Volta da assinatura de um documento que não pôde ser concluída (sessão expirada ou link já usado).
+  const [busca] = useSearchParams()
+  const assinaturaFalhou = busca.get('assinatura') === 'falhou'
   const admin = !!me?.roles.includes('Admin')
   const medico = !!me?.roles.includes('Doctor') && !me.roles.some((r) => r === 'Reception' || r === 'Admin')
   const [agora] = useState(() => new Date())
@@ -94,6 +97,9 @@ function PainelEquipe() {
 
   return (
     <Casco titulo={`${saudacao(agora)}, ${primeiroNome(me?.fullName ?? '')}`} sub={diaPorExtenso(agora)}>
+      {assinaturaFalhou && (
+        <Aviso tom="alerta">A assinatura do documento não foi concluída. Abra a consulta no prontuário e use “Assinar” para tentar de novo.</Aviso>
+      )}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi
           icone="calendar"
