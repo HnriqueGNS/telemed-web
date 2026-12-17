@@ -8,6 +8,8 @@ import { diaPorExtenso, saudacao } from '../../lib/datas'
 import { primeiroNome } from '../../lib/nomes'
 import { CarregandoBloco, FalhaBloco } from '../cadastros/Blocos'
 import { separar, usePopupsConsulta } from './Consultas'
+import { AcessoTeleconsulta } from '../teleconsulta/Acesso'
+import { salaAberta } from '../teleconsulta/regras'
 import { AvisoTermos, LinhaConsultaPaciente } from './comum'
 import { quandoPorExtenso, useClinicaDoPaciente, useConfirmar, useMinhasConsultas, useTermosEmDia } from './dados'
 
@@ -74,10 +76,16 @@ export function TelaInicioPaciente() {
                       <Icon name="check-lg" /> Confirmar presença
                     </Btn>
                   )}
+                  <AcessoTeleconsulta c={prox} claro />
                   <Btn variante="claro" onClick={() => abrir(prox.id)}>
                     Ver detalhes
                   </Btn>
                 </div>
+                {prox.type === 'telehealth' && !salaAberta(prox, agora.getTime()) && (
+                  <p className="relative mt-3 text-sm text-teal-100">
+                    <Icon name="clock" /> A sala de espera abre 15 minutos antes do horário.
+                  </p>
+                )}
                 {prox.type === 'in_person' && clinica.data?.address && (
                   <p className="relative mt-3 text-sm text-teal-100">
                     <Icon name="geo-alt" /> {clinica.data.address}

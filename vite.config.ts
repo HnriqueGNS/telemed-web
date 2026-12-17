@@ -8,7 +8,11 @@ export default defineConfig({
     // A API libera CORS só para esta porta; o proxy mantém o cookie na mesma origem.
     port: 5173,
     strictPort: true,
-    proxy: { '/api': 'http://localhost:5142' },
+    proxy: {
+      '/api': 'http://localhost:5142',
+      // Vídeo da teleconsulta: o LiveKit de desenvolvimento (docker compose do telemed) no mesmo domínio, como em produção.
+      '/rtc': { target: 'http://localhost:7880', ws: true },
+    },
   },
   test: {
     environment: 'jsdom',

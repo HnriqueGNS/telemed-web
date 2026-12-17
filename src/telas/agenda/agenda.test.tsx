@@ -40,6 +40,7 @@ const FUTURA: Consulta = {
   reason: 'follow_up',
   status: 'confirmed',
   cancelReason: null,
+  doctorUserId: 'u0000000-0000-4000-8000-000000000001',
 }
 const PASSADA: Consulta = {
   ...FUTURA,

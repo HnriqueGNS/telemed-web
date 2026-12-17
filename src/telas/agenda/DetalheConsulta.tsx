@@ -12,9 +12,11 @@ import {
   type Consulta,
   type MotivoCancelamento,
 } from '../../api/agenda'
+import { useSessao } from '../../auth/sessao'
 import { Avatar, Aviso, Badge, Btn, Icon, Modal, Select } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
 import { diaNaClinica, horaNaClinica, rotuloDia } from '../../lib/horario'
+import { AcessoTeleconsulta } from '../teleconsulta/Acesso'
 
 const quando = (c: Consulta) => `${rotuloDia(diaNaClinica(c.startsAt))} · ${horaNaClinica(c.startsAt)}`
 
@@ -38,6 +40,7 @@ export function DetalheConsulta({
   avisar: (texto: string) => void
 }) {
   const client = useQueryClient()
+  const { data: me } = useSessao()
   const [erro, setErro] = useState('')
   const [agora] = useState(() => Date.now())
   const comecou = new Date(c.startsAt).getTime() <= agora
@@ -124,6 +127,11 @@ export function DetalheConsulta({
           </div>
         ))}
       </dl>
+      {c.type === 'telehealth' && me?.id === c.doctorUserId && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <AcessoTeleconsulta c={c} rotulo="Abrir sala da teleconsulta" tamanho="sm" />
+        </div>
+      )}
       {c.status === 'awaiting_confirmation' && !comecou && (
         <Aviso tom="info" className="mt-4">
           Marcada pela clínica: o paciente confirma a presença na conta dele.

@@ -18,6 +18,8 @@ export type Consulta = {
   reason: MotivoConsulta
   status: StatusConsulta
   cancelReason: MotivoCancelamento | null
+  /** Conta do médico: a sala da teleconsulta só abre para ele. */
+  doctorUserId: string
 }
 
 /** Intervalo da grade: 0 = domingo; horas HH:mm no horário de Brasília. */
