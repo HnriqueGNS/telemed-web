@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { STATUS, TIPO, MOTIVO, agendaApi, chaveConsultas, type Consulta } from '../../api/agenda'
 import { CHAVE_MEDICOS, medicosApi } from '../../api/medicos'
 import { useSessao } from '../../auth/sessao'
@@ -17,10 +18,17 @@ export function TelaAgenda() {
   const { data: me } = useSessao()
   const editor = !!me?.roles.some((r) => r === 'Reception' || r === 'Admin')
   const [visao, setVisao] = useState<Visao>(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'dia' : 'semana'))
-  const [dia, setDia] = useState(() => hojeNaClinica())
+  // O Painel abre a agenda num dia ou já com uma consulta aberta (state da navegação).
+  const location = useLocation()
+  const navigate = useNavigate()
+  const inicial = location.state as { dia?: string; aberta?: string } | null
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true, state: null })
+  }, [location.state, location.pathname, navigate])
+  const [dia, setDia] = useState(() => inicial?.dia ?? hojeNaClinica())
   const [selecionados, setSelecionados] = useState<string[] | null>(null)
   const [filtro, setFiltro] = useState(false)
-  const [aberta, setAberta] = useState<string | null>(null)
+  const [aberta, setAberta] = useState<string | null>(() => inicial?.aberta ?? null)
   const [cancelar, setCancelar] = useState<Consulta | null>(null)
   const [nova, setNova] = useState<Preenchimento | null>(null)
   const [aviso, setAviso] = useState('')

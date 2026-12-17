@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ErroApi } from '../../api/cliente'
 import {
   CHAVE_PACIENTES,
@@ -104,7 +104,14 @@ function Pacientes({ editor }: { editor: boolean }) {
   const [busca, setBusca] = useState('')
   const [termo, setTermo] = useState('')
   const [filtro, setFiltro] = useState<'todos' | 'termo'>('todos')
-  const [ficha, setFicha] = useState<string | null>(null)
+  // O Painel abre a ficha direto (pendência de revogação), pelo state da navegação, não pela URL.
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [ficha, setFicha] = useState<string | null>(() => (location.state as { ficha?: string } | null)?.ficha ?? null)
+  // Usado uma vez: recarregar a página não reabre a ficha.
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true, state: null })
+  }, [location.state, location.pathname, navigate])
   const [form, setForm] = useState<'novo' | Paciente | null>(null)
   const [aviso, setAviso] = useState('')
 
