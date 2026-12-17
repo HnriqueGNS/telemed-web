@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { ErroApi } from '../../api/cliente'
 import { CAMPOS_RESUMO, chaveProntuario, prontuarioApi, type CamposResumo, type Evolucao, type Prontuario } from '../../api/prontuario'
@@ -11,35 +11,56 @@ import { dataCurta, dataIso, idade } from '../../lib/datas'
 import { mensagemErro } from '../../lib/erros'
 import { diaNaClinica, horaNaClinica, rotuloDia } from '../../lib/horario'
 import { CarregandoBloco, FalhaBloco } from '../cadastros/Blocos'
+import { chaveDocumentosPaciente, documentosApi, pdfDoMedico } from '../../api/documentos'
+import { BaixarPdf, DocumentosConsulta, LinhaDocumento } from './Documentos'
 import { CamposLeitura, EditorEvolucao } from './EditorEvolucao'
 
 /** Prontuário do paciente (spec prontuario): só para médicos com vínculo; a API nega os demais. */
 export function TelaProntuario() {
   const { pacienteId = '' } = useParams()
-  const [busca] = useSearchParams()
+  const [busca, setBusca] = useSearchParams()
   const consulta = busca.get('consulta')
+  // Volta da assinatura no PSC (?assinatura=ok|falhou): guarda o resultado e limpa o endereço, para o aviso não voltar no recarregar.
+  const [assinatura] = useState(() => busca.get('assinatura'))
+  useEffect(() => {
+    if (!busca.has('assinatura')) return
+    setBusca(
+      (p) => {
+        p.delete('assinatura')
+        p.delete('documento')
+        return p
+      },
+      { replace: true },
+    )
+  }, [busca, setBusca])
   const { data: me } = useSessao()
   if (!me) return null
   if (!me.roles.includes('Doctor')) return <Navigate to="/painel" replace />
   return (
     <Casco titulo="Prontuário" sub="Acesso restrito aos médicos que atendem o paciente; cada leitura fica registrada">
-      <Conteudo key={pacienteId} pacienteId={pacienteId} consulta={consulta} />
+      <Conteudo key={pacienteId} pacienteId={pacienteId} consulta={consulta} assinatura={assinatura} />
     </Casco>
   )
 }
 
-function Conteudo({ pacienteId, consulta }: { pacienteId: string; consulta: string | null }) {
+function Conteudo({ pacienteId, consulta, assinatura }: { pacienteId: string; consulta: string | null; assinatura: string | null }) {
   const client = useQueryClient()
   const [resumo, setResumo] = useState(false)
   const [adendo, setAdendo] = useState<Evolucao | null>(null)
   const [rascunho, setRascunho] = useState<Evolucao | null>(null)
-  const [aviso, setAviso] = useState('')
+  const [aviso, setAviso] = useState(assinatura === 'ok' ? 'Documento assinado. O paciente já pode baixá-lo na conta, em Meus documentos.' : '')
   const pront = useQuery({
     queryKey: chaveProntuario(pacienteId),
     queryFn: ({ signal }) => prontuarioApi.prontuario(pacienteId, signal),
     staleTime: 60_000,
   })
+  const documentos = useQuery({
+    queryKey: chaveDocumentosPaciente(pacienteId),
+    queryFn: ({ signal }) => documentosApi.doPaciente(pacienteId, signal),
+    enabled: pront.isSuccess,
+  })
   const recarregar = () => void client.invalidateQueries({ queryKey: chaveProntuario(pacienteId) })
+  const recarregarDocumentos = () => void client.invalidateQueries({ queryKey: chaveDocumentosPaciente(pacienteId) })
 
   if (pront.isPending) return <CarregandoBloco />
   if (pront.isError) {
@@ -61,6 +82,11 @@ function Conteudo({ pacienteId, consulta }: { pacienteId: string; consulta: stri
   return (
     <>
       <Aviso tom="ok">{aviso}</Aviso>
+      {assinatura === 'falhou' && (
+        <Aviso tom="alerta">
+          A assinatura não foi concluída. O documento continua aguardando assinatura: use “Assinar” para tentar de novo ou “Descartar”.
+        </Aviso>
+      )}
       <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
         <Avatar nome={p.patientName} tamanho="h-14 w-14" />
         <div className="min-w-0 flex-1">
@@ -84,6 +110,12 @@ function Conteudo({ pacienteId, consulta }: { pacienteId: string; consulta: stri
         </Cartao>
       )}
 
+      {consulta && (
+        <Cartao titulo="Documentos da consulta" className="mb-6">
+          <DocumentosConsulta consultaId={consulta} aoMudar={recarregarDocumentos} />
+        </Cartao>
+      )}
+
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Cartao titulo="Evoluções" acao={<Badge tom="neutro">{p.notes.length}</Badge>}>
           {p.notes.length === 0 ? (
@@ -97,32 +129,49 @@ function Conteudo({ pacienteId, consulta }: { pacienteId: string; consulta: stri
           )}
         </Cartao>
 
-        <Cartao
-          titulo="Resumo clínico"
-          acao={
-            <Btn variante="s" tamanho="sm" onClick={() => setResumo(true)}>
-              <Icon name="pencil" /> Atualizar
-            </Btn>
-          }
-        >
-          <dl className="space-y-3">
-            {CAMPOS_RESUMO.map(([k, rotulo]) => (
-              <div key={k}>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-600">{rotulo}</dt>
-                <dd
-                  className={`mt-0.5 whitespace-pre-wrap text-sm [overflow-wrap:anywhere] ${k === 'allergies' && s?.[k] ? 'font-semibold text-rose-800' : 'text-slate-900'}`}
-                >
-                  {s?.[k] || <span className="text-slate-500">Não informado</span>}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {s && (
-            <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-600">
-              Atualizado por {s.doctorName} em {dataCurta(s.updatedAt)}, às {horaNaClinica(s.updatedAt)}
-            </p>
-          )}
-        </Cartao>
+        <div className="space-y-6">
+          <Cartao
+            titulo="Resumo clínico"
+            acao={
+              <Btn variante="s" tamanho="sm" onClick={() => setResumo(true)}>
+                <Icon name="pencil" /> Atualizar
+              </Btn>
+            }
+          >
+            <dl className="space-y-3">
+              {CAMPOS_RESUMO.map(([k, rotulo]) => (
+                <div key={k}>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-600">{rotulo}</dt>
+                  <dd
+                    className={`mt-0.5 whitespace-pre-wrap text-sm [overflow-wrap:anywhere] ${k === 'allergies' && s?.[k] ? 'font-semibold text-rose-800' : 'text-slate-900'}`}
+                  >
+                    {s?.[k] || <span className="text-slate-500">Não informado</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {s && (
+              <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                Atualizado por {s.doctorName} em {dataCurta(s.updatedAt)}, às {horaNaClinica(s.updatedAt)}
+              </p>
+            )}
+          </Cartao>
+
+          <Cartao titulo="Documentos emitidos" acao={documentos.data && <Badge tom="neutro">{documentos.data.length}</Badge>}>
+            {documentos.isPending && <CarregandoBloco />}
+            {documentos.isError && <FalhaBloco erro={documentos.error} onTentar={() => void documentos.refetch()} />}
+            {documentos.isSuccess &&
+              (documentos.data.length === 0 ? (
+                <p className="text-sm text-slate-600">Nenhuma receita, atestado ou pedido de exames assinado.</p>
+              ) : (
+                <ul className="space-y-3" aria-label="Documentos emitidos">
+                  {documentos.data.map((d) => (
+                    <LinhaDocumento key={d.id} d={d} mostrarMedico acoes={<BaixarPdf href={pdfDoMedico(d.id)} />} />
+                  ))}
+                </ul>
+              ))}
+          </Cartao>
+        </div>
       </div>
 
       {resumo && (

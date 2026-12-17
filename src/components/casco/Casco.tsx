@@ -17,6 +17,7 @@ const NAV_ADMIN: readonly ItemNav[] = [['/pedidos-do-titular', 'Pedidos do titul
 const NAV_PACIENTE: readonly ItemNav[] = [
   ['/painel', 'Início', 'house'],
   ['/consultas', 'Minhas consultas', 'calendar-check'],
+  ['/documentos', 'Meus documentos', 'file-earmark-medical'],
   ['/privacidade', 'Privacidade e termos', 'file-earmark-lock'],
 ]
 

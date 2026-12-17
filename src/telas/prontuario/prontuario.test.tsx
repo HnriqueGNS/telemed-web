@@ -62,6 +62,8 @@ function servidorDoMedico(prontuario: Prontuario | 404 = PRONTUARIO) {
   servidor.use(
     http.get('*/api/auth/me', () => HttpResponse.json(MEDICO)),
     http.get('*/api/patients/:id/record', () => (prontuario === 404 ? new HttpResponse(null, { status: 404 }) : HttpResponse.json(prontuario))),
+    http.get('*/api/patients/:id/documents', () => HttpResponse.json([])),
+    http.get('*/api/appointments/:id/documents', () => HttpResponse.json([])),
     http.get('*/api/appointments/:id/note', () => (rascunho ? HttpResponse.json(rascunho) : new HttpResponse(null, { status: 204 }))),
     http.put('*/api/appointments/:id/note', async ({ request }) => {
       const corpo = await registrar(request)
@@ -186,6 +188,7 @@ describe('Prontuário', () => {
       http.get('*/api/patients', () => HttpResponse.json({ items: [], total: 0, consentPending: 0, currentTermsVersion: '1.0' })),
     )
     renderizar(`/prontuario/${PACIENTE}`)
-    expect(await screen.findByRole('heading', { level: 1, name: /Bom dia/ })).toBeInTheDocument()
+    // A saudação usa o fuso da máquina (no CI é UTC): confere só o nome.
+    expect(await screen.findByRole('heading', { level: 1, name: /Dra\. Ana/ })).toBeInTheDocument()
   })
 })
