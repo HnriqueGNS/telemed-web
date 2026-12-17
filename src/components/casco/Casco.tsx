@@ -13,9 +13,10 @@ const NAV_EQUIPE: readonly ItemNav[] = [
   ['/cadastros', 'Pacientes e médicos', 'people'],
 ]
 const NAV_ADMIN: readonly ItemNav[] = [['/pedidos-do-titular', 'Pedidos do titular', 'inbox']]
-// Paciente: só as telas dele (spec telas-do-paciente). "Minhas consultas" entra com a agenda (Etapa 4).
+// Paciente: só as telas dele (spec telas-do-paciente).
 const NAV_PACIENTE: readonly ItemNav[] = [
   ['/painel', 'Início', 'house'],
+  ['/consultas', 'Minhas consultas', 'calendar-check'],
   ['/privacidade', 'Privacidade e termos', 'file-earmark-lock'],
 ]
 
@@ -53,7 +54,10 @@ export function Casco({ titulo, sub, acao, children }: Props) {
       <header className="relative overflow-clip bg-marca-900 text-white">
         <div className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-teal-400/20 blur-3xl" aria-hidden="true" />
         <div className="relative mx-auto flex max-w-6xl items-center gap-3 px-4 pt-4 sm:px-6">
-          <NavLink to="/painel" className="flex items-center gap-2 rounded-lg text-lg font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-200">
+          <NavLink
+            to="/painel"
+            className="flex items-center gap-2 rounded-lg text-lg font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-200"
+          >
             <Icon name="heart-pulse" className="text-teal-300" /> Telemed
           </NavLink>
           <nav aria-label="Principal" className="ml-4 hidden flex-1 items-center gap-1 md:flex">

@@ -79,12 +79,74 @@ export const MOTIVO: Record<MotivoConsulta, string> = { first_visit: 'Primeira c
 export const MOTIVOS_CANCELAMENTO_EQUIPE: readonly MotivoCancelamento[] = ['clinic_request', 'doctor_unavailable', 'schedule_conflict', 'other']
 
 export const MOTIVO_CANCELAMENTO: Record<MotivoCancelamento, string> = {
-  schedule_conflict: 'Conflito de horário',
-  feeling_better: 'Paciente melhorou',
-  will_reschedule: 'Vai remarcar',
+  schedule_conflict: 'Paciente não pode comparecer',
+  feeling_better: 'Problema já resolvido',
+  will_reschedule: 'Paciente vai remarcar',
   clinic_request: 'Pedido da clínica',
   doctor_unavailable: 'Médico indisponível',
   other: 'Outro',
 }
 
-export const ativa = (c: Consulta) => c.status === 'confirmed' || c.status === 'awaiting_confirmation'
+export const ativa = (c: Pick<Consulta, 'status'>) => c.status === 'confirmed' || c.status === 'awaiting_confirmation'
+
+/** Consulta vista pelo próprio paciente: sem dados de outros pacientes. */
+export type MinhaConsulta = {
+  id: string
+  doctorId: string
+  doctorName: string
+  doctorSpecialty: string
+  startsAt: string
+  endsAt: string
+  type: TipoConsulta
+  reason: MotivoConsulta
+  status: StatusConsulta
+  cancelReason: MotivoCancelamento | null
+}
+
+export type MedicoAgendavel = {
+  id: string
+  fullName: string
+  specialty: string
+  offersTelehealth: boolean
+  offersInPerson: boolean
+  slotMinutes: number
+}
+
+export type ResumoAgenda = {
+  awaitingTomorrow: number
+  missingOutcome: number
+  revokedWithUpcoming: { patientId: string; fullName: string; upcoming: number; revokedAt: string }[]
+}
+
+export const minhaAgendaApi = {
+  consultas: (signal?: AbortSignal) => api<MinhaConsulta[]>('/my/appointments', { signal }),
+  medicos: (signal?: AbortSignal) => api<MedicoAgendavel[]>('/my/doctors', { signal }),
+  /** De 2 h a 60 dias a partir de agora; no máximo 62 dias por consulta. */
+  horarios: (medico: string, de: string, ate: string, tipo: TipoConsulta, signal?: AbortSignal) =>
+    api<string[]>(`/my/doctors/${id(medico)}/slots?from=${de}&to=${ate}&type=${tipo}`, { signal }),
+  clinica: (signal?: AbortSignal) => api<{ name: string; address: string | null }>('/my/clinic', { signal }),
+  agendar: (dados: { doctorId: string; startsAt: string; type: TipoConsulta; reason: MotivoConsulta }) =>
+    api<MinhaConsulta>('/my/appointments', { corpo: dados }),
+  confirmar: (consulta: string) => api<MinhaConsulta>(`/my/appointments/${id(consulta)}/confirm`, { corpo: {} }),
+  remarcar: (consulta: string, startsAt: string) => api<MinhaConsulta>(`/my/appointments/${id(consulta)}/reschedule`, { corpo: { startsAt } }),
+  cancelar: (consulta: string, reason: MotivoCancelamento) => api<MinhaConsulta>(`/my/appointments/${id(consulta)}/cancel`, { corpo: { reason } }),
+}
+
+export const resumoApi = { buscar: (signal?: AbortSignal) => api<ResumoAgenda>('/appointments/summary', { signal }) }
+
+export const CHAVE_MINHAS = ['minhas-consultas'] as const
+export const CHAVE_RESUMO = ['resumo-agenda'] as const
+
+/** Motivos que o paciente escolhe ao cancelar (os da clínica ficam na tela da equipe). */
+export const MOTIVOS_CANCELAMENTO_PACIENTE: readonly MotivoCancelamento[] = ['schedule_conflict', 'feeling_better', 'will_reschedule', 'other']
+
+/** Rótulos na voz do paciente. */
+export const MOTIVO_CANCELAMENTO_PACIENTE: Partial<Record<MotivoCancelamento, string>> = {
+  schedule_conflict: 'Não poderei comparecer',
+  feeling_better: 'Já resolvi o problema',
+  will_reschedule: 'Vou remarcar depois',
+  other: 'Outro motivo',
+}
+
+/** Paciente cancela ou remarca até 24 h antes (spec telas-do-paciente, decisão 2). */
+export const ANTECEDENCIA_MS = 24 * 60 * 60 * 1000
