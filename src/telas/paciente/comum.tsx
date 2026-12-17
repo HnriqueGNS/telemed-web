@@ -16,6 +16,7 @@ import {
 import { Avatar, Aviso, Badge, Btn, Icon, Modal, Select } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
 import { horaNaClinica } from '../../lib/horario'
+import { AcessoTeleconsulta } from '../teleconsulta/Acesso'
 import { diaCurto, podeAlterar, quandoPorExtenso, useConfirmar, useTermosEmDia } from './dados'
 
 export function AvisoTermos() {
@@ -138,6 +139,11 @@ export function DetalheConsultaPaciente({
           <Linha rotulo="Cancelamento">{MOTIVO_CANCELAMENTO_PACIENTE[c.cancelReason] ?? 'Pela clínica'}</Linha>
         )}
       </dl>
+      {c.type === 'telehealth' && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <AcessoTeleconsulta c={c} tamanho="sm" />
+        </div>
+      )}
       {c.status === 'awaiting_confirmation' && futura && (
         <p className="mt-4 text-sm text-slate-600">A clínica marcou esta consulta para você. Confirme a presença para garantir o horário.</p>
       )}

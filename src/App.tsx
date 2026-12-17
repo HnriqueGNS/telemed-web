@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RotaProtegida } from './auth/RotaProtegida'
 import { SoEquipe, SoPaciente } from './auth/SoPerfil'
@@ -6,12 +7,16 @@ import { TelaConfirmarEmail } from './telas/acesso/TelaConfirmarEmail'
 import { TelaConvite } from './telas/acesso/TelaConvite'
 import { TelaRedefinirSenha } from './telas/acesso/TelaRedefinirSenha'
 import { TelaAgenda } from './telas/agenda/TelaAgenda'
+import { CarregandoBloco } from './telas/cadastros/Blocos'
 import { TelaCadastros } from './telas/cadastros/TelaCadastros'
 import { TelaPainel } from './telas/painel/TelaPainel'
 import { TelaMinhasConsultas } from './telas/paciente/TelaMinhasConsultas'
 import { TelaPedidosTitular } from './telas/privacidade/TelaPedidosTitular'
 import { TelaPrivacidade } from './telas/privacidade/TelaPrivacidade'
 import { TelaSeguranca } from './telas/seguranca/TelaSeguranca'
+
+// A teleconsulta traz o cliente de vídeo (LiveKit, ~500 kB): só carrega quando alguém abre a sala.
+const TelaTeleconsulta = lazy(() => import('./telas/teleconsulta/TelaTeleconsulta').then((m) => ({ default: m.TelaTeleconsulta })))
 
 export function App() {
   return (
@@ -45,6 +50,14 @@ export function App() {
             <SoEquipe>
               <TelaCadastros />
             </SoEquipe>
+          }
+        />
+        <Route
+          path="/teleconsulta/:id"
+          element={
+            <Suspense fallback={<CarregandoBloco />}>
+              <TelaTeleconsulta />
+            </Suspense>
           }
         />
         <Route path="/seguranca" element={<TelaSeguranca />} />

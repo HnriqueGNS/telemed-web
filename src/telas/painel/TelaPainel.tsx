@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Fragment, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CHAVE_RESUMO, agendaApi, ativa, chaveConsultas, resumoApi } from '../../api/agenda'
+import { CHAVE_RESUMO, agendaApi, ativa, chaveConsultas, resumoApi, type Consulta } from '../../api/agenda'
 import { CHAVE_MEDICOS, medicosApi } from '../../api/medicos'
 import { useSessao } from '../../auth/sessao'
 import { Casco } from '../../components/casco/Casco'
@@ -13,6 +13,9 @@ import { ehPaciente } from '../../lib/papeis'
 import { LinhaConsulta } from '../agenda/TelaAgenda'
 import { CarregandoBloco, FalhaBloco } from '../cadastros/Blocos'
 import { TelaInicioPaciente } from '../paciente/TelaInicioPaciente'
+import { AcessoTeleconsulta } from '../teleconsulta/Acesso'
+import { salaAberta } from '../teleconsulta/regras'
+import { useAgora } from '../teleconsulta/dispositivos'
 
 /** O paciente vê o Início dele; a equipe, o Painel. */
 export function TelaPainel() {
@@ -125,6 +128,7 @@ function PainelEquipe() {
         />
       </div>
 
+      {me && <SalasAbertas consultas={doDia} userId={me.id} />}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Cartao
           titulo={`${medico ? 'Sua agenda' : 'Agenda'} de hoje · ${rotuloDia(hoje, { day: 'numeric', month: 'long' })}`}
@@ -246,5 +250,26 @@ function Kpi({
       <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{valor}</p>
       <p className="mt-0.5 truncate text-xs text-slate-600">{detalhe}</p>
     </div>
+  )
+}
+
+/** Para o médico: teleconsultas dele com a sala aberta agora (15 min antes até 30 min depois do fim). */
+function SalasAbertas({ consultas, userId }: { consultas: Consulta[]; userId: string }) {
+  const agora = useAgora()
+  const abertas = consultas.filter((c) => c.doctorUserId === userId && salaAberta(c, agora))
+  if (abertas.length === 0) return null
+  return (
+    <ul className="mb-6 space-y-2" aria-label="Teleconsultas com a sala aberta">
+      {abertas.map((c) => (
+        <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-marca-900 px-4 py-3 text-white shadow-sm">
+          <Icon name="camera-video" className="text-xl text-teal-300" />
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold">Teleconsulta das {horaNaClinica(c.startsAt)}</span>
+            <span className="text-teal-100"> · {c.patientName}</span>
+          </p>
+          <AcessoTeleconsulta c={c} rotulo="Abrir sala" tamanho="sm" claro semTeste />
+        </li>
+      ))}
+    </ul>
   )
 }
