@@ -13,6 +13,7 @@ import { TelaPainel } from './telas/painel/TelaPainel'
 import { TelaMinhasConsultas } from './telas/paciente/TelaMinhasConsultas'
 import { TelaPedidosTitular } from './telas/privacidade/TelaPedidosTitular'
 import { TelaPrivacidade } from './telas/privacidade/TelaPrivacidade'
+import { TelaProntuario } from './telas/prontuario/TelaProntuario'
 import { TelaSeguranca } from './telas/seguranca/TelaSeguranca'
 
 // A teleconsulta traz o cliente de vídeo (LiveKit, ~500 kB): só carrega quando alguém abre a sala.
@@ -52,6 +53,7 @@ export function App() {
             </SoEquipe>
           }
         />
+        <Route path="/prontuario/:pacienteId" element={<TelaProntuario />} />
         <Route
           path="/teleconsulta/:id"
           element={

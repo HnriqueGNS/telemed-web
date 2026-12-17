@@ -1,4 +1,5 @@
 export { Abas } from './Abas'
+export { AreaTexto } from './AreaTexto'
 export { Aviso } from './Aviso'
 export { Avatar } from './Avatar'
 export { Badge, type Tom } from './Badge'

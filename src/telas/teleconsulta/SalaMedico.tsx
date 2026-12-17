@@ -10,6 +10,7 @@ import { CarregandoBloco, FalhaBloco } from '../cadastros/Blocos'
 import { Chamada, type FimDaChamada } from './Chamada'
 import type { Escolha } from './dispositivos'
 import { Previa } from './Previa'
+import { EditorEvolucao } from '../prontuario/EditorEvolucao'
 
 const LINK = 'font-semibold text-marca-700 underline underline-offset-2 hover:text-marca-900'
 
@@ -86,8 +87,18 @@ export function SalaMedico({ id }: { id: string }) {
   return (
     <>
       {token && !fim ? (
-        <div className="mx-auto max-w-4xl">
+        <div className="mx-auto max-w-4xl space-y-6">
           <Chamada token={token} escolha={escolha} nomeDoOutro={s.patientName} onFim={setFim} acoes={botaoEncerrar} />
+          <Cartao
+            titulo="Evolução da consulta"
+            acao={
+              <Link to={`/prontuario/${encodeURIComponent(s.patientId)}`} target="_blank" rel="noopener" className={`${LINK} text-sm`}>
+                Abrir prontuário <Icon name="box-arrow-up-right" />
+              </Link>
+            }
+          >
+            <EditorEvolucao consultaId={id} />
+          </Cartao>
         </div>
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
