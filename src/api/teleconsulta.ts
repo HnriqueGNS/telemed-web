@@ -14,6 +14,7 @@ export type Sala = {
   patientWaiting: boolean
   token: string | null
   status: string
+  patientId: string
 }
 
 const id = encodeURIComponent

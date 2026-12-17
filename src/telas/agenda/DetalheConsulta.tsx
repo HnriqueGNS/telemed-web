@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   CHAVE_CONSULTAS,
   MOTIVO,
@@ -41,6 +42,7 @@ export function DetalheConsulta({
 }) {
   const client = useQueryClient()
   const { data: me } = useSessao()
+  const navegar = useNavigate()
   const [erro, setErro] = useState('')
   const [agora] = useState(() => Date.now())
   const comecou = new Date(c.startsAt).getTime() <= agora
@@ -127,9 +129,21 @@ export function DetalheConsulta({
           </div>
         ))}
       </dl>
-      {c.type === 'telehealth' && me?.id === c.doctorUserId && (
+      {me?.id === c.doctorUserId && c.status !== 'cancelled' && (
         <div className="mt-4 flex flex-wrap gap-2">
-          <AcessoTeleconsulta c={c} rotulo="Abrir sala da teleconsulta" tamanho="sm" />
+          {c.type === 'telehealth' && <AcessoTeleconsulta c={c} rotulo="Abrir sala da teleconsulta" tamanho="sm" />}
+          {c.status !== 'no_show' && agora >= new Date(c.startsAt).getTime() - 15 * 60_000 && (
+            <Btn
+              variante="s"
+              tamanho="sm"
+              onClick={() => navegar(`/prontuario/${encodeURIComponent(c.patientId)}?consulta=${encodeURIComponent(c.id)}`)}
+            >
+              <Icon name="pencil-square" /> Evolução
+            </Btn>
+          )}
+          <Btn variante="s" tamanho="sm" onClick={() => navegar(`/prontuario/${encodeURIComponent(c.patientId)}`)}>
+            <Icon name="journal-medical" /> Prontuário
+          </Btn>
         </div>
       )}
       {c.status === 'awaiting_confirmation' && !comecou && (

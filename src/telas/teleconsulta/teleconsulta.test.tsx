@@ -62,6 +62,7 @@ const SALA: Sala = {
   patientWaiting: false,
   token: null,
   status: 'confirmed',
+  patientId: 'p0000000-0000-4000-8000-000000000001',
 }
 const ATIVO: Consentimento = {
   status: 'active',
@@ -142,6 +143,7 @@ describe('Teleconsulta do médico', () => {
     servidor.use(
       http.get('*/api/auth/me', () => HttpResponse.json(MEDICO)),
       http.get('*/api/appointments/:id/room', () => HttpResponse.json({ ...SALA, patientWaiting: true })),
+      http.get('*/api/appointments/:id/note', () => new HttpResponse(null, { status: 204 })),
       http.post('*/api/appointments/:id/room/start', () =>
         HttpResponse.json({ ...SALA, state: 'in_call', patientWaiting: true, token: 'token-medico' }),
       ),
