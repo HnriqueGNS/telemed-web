@@ -7,6 +7,9 @@ import type { Sala } from '../../api/teleconsulta'
 import { renderizar } from '../../test/renderizar'
 import { ANA, HttpResponse, TERMOS, http, servidor } from '../../test/servidor'
 
+vi.mock('../../lib/navegacao', () => ({ sairPara: vi.fn() }))
+const { sairPara } = await import('../../lib/navegacao')
+
 // O LiveKit de verdade precisa de WebRTC, que o jsdom não tem: a chamada usa uma sala falsa que registra a conexão.
 const conexoes = vi.hoisted(() => [] as { url: string; token: string }[])
 vi.mock('livekit-client', () => {
@@ -121,6 +124,23 @@ describe('Teleconsulta do paciente', () => {
     renderizar(`/teleconsulta/${ID}`)
     expect(await screen.findByText(/aceite a versão vigente dos termos/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver termos' })).toHaveAttribute('href', '/privacidade')
+  })
+
+  it('com a regra de pagamento antes, oferece pagar e não abre a sala', async () => {
+    comoPaciente(() =>
+      HttpResponse.json(
+        { error: 'A clínica pede o pagamento antes da teleconsulta. Pague para entrar na sala.', paymentRequired: true },
+        { status: 402 },
+      ),
+    )
+    servidor.use(
+      http.post('*/api/my/appointments/:id/payment/checkout', () => HttpResponse.json({ checkoutUrl: 'https://mp.exemplo.test/checkout/pref-9' })),
+    )
+    const { usuario } = renderizar(`/teleconsulta/${ID}`)
+    expect(await screen.findByText(/pede o pagamento antes da teleconsulta\. Assim que/)).toBeInTheDocument()
+    expect(screen.queryByText('Você está na sala de espera')).not.toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: /Pagar a consulta/ }))
+    await vi.waitFor(() => expect(sairPara).toHaveBeenCalledWith('https://mp.exemplo.test/checkout/pref-9'))
   })
 
   it('quando o médico inicia, a chamada abre com o token do paciente', async () => {

@@ -12,6 +12,8 @@ export type Medico = {
   specialty: string
   access: AcessoMedico
   createdAt: string
+  telehealthPriceCents?: number | null
+  inPersonPriceCents?: number | null
 }
 
 export type DadosMedico = { fullName: string; crm: string; crmState: string; specialty: string }

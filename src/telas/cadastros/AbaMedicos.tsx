@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { ErroApi } from '../../api/cliente'
 import { CHAVE_CLINICA, CHAVE_MEDICOS, ESPECIALIDADES, UFS, medicosApi, type AcessoMedico, type Medico } from '../../api/medicos'
+import { PrecosMedico } from './PrecosMedico'
+import { reais } from '../../api/pagamentos'
 import { Aviso, Avatar, Badge, Btn, Cartao, Icon, Input, Modal, Select, Vazio } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
 import { emailValido, nomeCompleto, soDigitos } from '../../lib/validacao'
@@ -159,6 +161,7 @@ function DetalheMedico({
   const [erro, setErro] = useState('')
   const [confirmar, setConfirmar] = useState(false)
   const [agenda, setAgenda] = useState(false)
+  const [precos, setPrecos] = useState(false)
 
   const convite = useMutation({
     mutationFn: () => medicosApi.reenviarConvite(m.id),
@@ -193,6 +196,8 @@ function DetalheMedico({
   const podeSituacao = admin && !proprio
 
   if (agenda) return <AgendaMedico m={m} editor={editor && !desativado} onClose={() => setAgenda(false)} />
+
+  if (precos) return <PrecosMedico m={m} onClose={() => setPrecos(false)} avisar={avisar} />
 
   if (confirmar) {
     return (
@@ -231,6 +236,11 @@ function DetalheMedico({
           <Btn variante="s" onClick={() => setAgenda(true)}>
             <Icon name="calendar-week" /> Agenda do médico
           </Btn>
+          {admin && (
+            <Btn variante="s" onClick={() => setPrecos(true)}>
+              <Icon name="cash-coin" /> Valores
+            </Btn>
+          )}
           {podeSituacao && !desativado && (
             <Btn variante="s" onClick={() => setConfirmar(true)}>
               <Icon name="person-slash" /> Desativar acesso
@@ -264,6 +274,8 @@ function DetalheMedico({
           ['Registro', `CRM ${m.crm}/${m.crmState}`],
           ['Especialidade', m.specialty],
           ['Situação', SITUACAO[m.access]],
+          ['Teleconsulta', m.telehealthPriceCents != null ? reais(m.telehealthPriceCents) : 'Sem cobrança'],
+          ['Presencial', m.inPersonPriceCents != null ? reais(m.inPersonPriceCents) : 'Sem cobrança'],
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
             <dt className="text-xs text-slate-600">{k}</dt>

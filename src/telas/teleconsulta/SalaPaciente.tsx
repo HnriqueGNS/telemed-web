@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErroApi } from '../../api/cliente'
+import { pagamentosApi } from '../../api/pagamentos'
 import { teleApi } from '../../api/teleconsulta'
 import { Aviso, Btn, Cartao, Icon, Vazio } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
+import { sairPara } from '../../lib/navegacao'
 import { diaNaClinica, horaNaClinica, rotuloDia } from '../../lib/horario'
 import { CarregandoBloco } from '../cadastros/Blocos'
 import { Chamada, type FimDaChamada } from './Chamada'
@@ -123,7 +125,10 @@ export function SalaPaciente({ id }: { id: string }) {
             , 15 minutos antes do horário. Deixe esta página aberta ou volte mais tarde.
           </p>
         )}
-        {erro && !recusa?.sinais.consentRequired && !abreEm && <Aviso className="mb-0">{mensagemErro(erro)}</Aviso>}
+        {recusa?.sinais.paymentRequired === true && <PagarParaEntrar id={id} />}
+        {erro && !recusa?.sinais.consentRequired && !recusa?.sinais.paymentRequired && !abreEm && (
+          <Aviso className="mb-0">{mensagemErro(erro)}</Aviso>
+        )}
         {sala && (
           <div role="status">
             <p className="flex items-center gap-2 font-semibold text-slate-900">
@@ -147,6 +152,26 @@ export function SalaPaciente({ id }: { id: string }) {
           </li>
         </ul>
       </Cartao>
+    </div>
+  )
+}
+
+/** A clínica pede o pagamento antes da teleconsulta (spec pagamentos): a sala abre depois de pago. */
+function PagarParaEntrar({ id }: { id: string }) {
+  const [erro, setErro] = useState('')
+  const pagar = useMutation({
+    mutationFn: () => pagamentosApi.checkout(id),
+    onSuccess: ({ checkoutUrl }) => sairPara(checkoutUrl),
+    onError: (e) => setErro(mensagemErro(e)),
+  })
+  return (
+    <div>
+      <Aviso tom="alerta">A clínica pede o pagamento antes da teleconsulta. Assim que o pagamento for confirmado, você entra na sala.</Aviso>
+      <Aviso>{erro}</Aviso>
+      <Btn carregando={pagar.isPending} onClick={() => pagar.mutate()}>
+        <Icon name="credit-card" /> Pagar a consulta
+      </Btn>
+      <p className="mt-2 text-xs text-slate-600">Se preferir pagar de outro jeito, fale com a recepção da clínica.</p>
     </div>
   )
 }

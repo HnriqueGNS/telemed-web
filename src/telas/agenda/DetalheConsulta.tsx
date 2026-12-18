@@ -18,6 +18,7 @@ import { Avatar, Aviso, Badge, Btn, Icon, Modal, Select } from '../../components
 import { mensagemErro } from '../../lib/erros'
 import { diaNaClinica, horaNaClinica, rotuloDia } from '../../lib/horario'
 import { AcessoTeleconsulta } from '../teleconsulta/Acesso'
+import { PagamentoConsulta } from './PagamentoConsulta'
 
 const quando = (c: Consulta) => `${rotuloDia(diaNaClinica(c.startsAt))} · ${horaNaClinica(c.startsAt)}`
 
@@ -146,6 +147,7 @@ export function DetalheConsulta({
           </Btn>
         </div>
       )}
+      {c.payment && <PagamentoConsulta consulta={c.id} editor={editor} avisar={avisar} />}
       {c.status === 'awaiting_confirmation' && !comecou && (
         <Aviso tom="info" className="mt-4">
           Marcada pela clínica: o paciente confirma a presença na conta dele.
@@ -172,6 +174,7 @@ export function CancelarConsulta({ c, onClose, onCancelada }: { c: Consulta; onC
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: CHAVE_CONSULTAS })
       void client.invalidateQueries({ queryKey: ['horarios'] })
+      void client.invalidateQueries({ queryKey: ['pagamento', c.id] })
       onCancelada()
     },
     onError: (e) => setErro(mensagemErro(e)),
@@ -203,6 +206,7 @@ export function CancelarConsulta({ c, onClose, onCancelada }: { c: Consulta; onC
       </Select>
       <Aviso tom="alerta" className="">
         O horário volta a ficar livre na agenda. O paciente é avisado por e-mail, sem o motivo, se já tiver criado o acesso.
+        {c.payment?.status === 'paid' && ' A consulta já foi paga: o pagamento online volta sozinho ao paciente; o pago na clínica fica a devolver.'}
       </Aviso>
     </Modal>
   )
