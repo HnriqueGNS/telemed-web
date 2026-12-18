@@ -1,4 +1,5 @@
 import { api } from './cliente'
+import type { ResumoPagamento } from './pagamentos'
 
 export type StatusConsulta = 'awaiting_confirmation' | 'confirmed' | 'completed' | 'no_show' | 'cancelled'
 export type TipoConsulta = 'telehealth' | 'in_person'
@@ -20,6 +21,8 @@ export type Consulta = {
   cancelReason: MotivoCancelamento | null
   /** Conta do médico: a sala da teleconsulta só abre para ele. */
   doctorUserId: string
+  /** Cobrança da consulta; null quando não há valor. */
+  payment?: ResumoPagamento | null
 }
 
 /** Intervalo da grade: 0 = domingo; horas HH:mm no horário de Brasília. */
@@ -103,6 +106,7 @@ export type MinhaConsulta = {
   reason: MotivoConsulta
   status: StatusConsulta
   cancelReason: MotivoCancelamento | null
+  payment?: ResumoPagamento | null
 }
 
 export type MedicoAgendavel = {
@@ -112,6 +116,9 @@ export type MedicoAgendavel = {
   offersTelehealth: boolean
   offersInPerson: boolean
   slotMinutes: number
+  /** Valor em centavos; null quando o tipo não é cobrado. */
+  telehealthPriceCents?: number | null
+  inPersonPriceCents?: number | null
 }
 
 export type ResumoAgenda = {

@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { CHAVE_MINHAS } from '../../api/agenda'
 import { STATUS, TIPO, MOTIVO } from '../../api/agenda'
 import { Casco } from '../../components/casco/Casco'
 import { Abas, Aviso, Badge, Btn, Cartao, Icon, Vazio } from '../../components/ui'
@@ -20,6 +23,7 @@ export function TelaMinhasConsultas() {
   const minhas = consultas.data ?? []
   const { proximas, anteriores } = separar(minhas, agora)
   const { abrir, agendar, popups } = usePopupsConsulta(minhas, setAviso)
+  const volta = useVoltaDoPagamento(abrir)
 
   return (
     <Casco
@@ -33,6 +37,11 @@ export function TelaMinhasConsultas() {
     >
       <AvisoTermos />
       <Aviso tom="ok">{aviso}</Aviso>
+      {volta && (
+        <Aviso tom={volta.tom} className="mb-6">
+          {volta.texto}
+        </Aviso>
+      )}
       <div className="mb-5">
         <Abas<Aba>
           rotulo="Minhas consultas"
@@ -96,4 +105,31 @@ export function TelaMinhasConsultas() {
       {popups}
     </Casco>
   )
+}
+
+const VOLTA = {
+  ok: { tom: 'ok', texto: 'Pagamento recebido. Obrigado! A confirmação pode levar alguns instantes para aparecer.' },
+  pendente: { tom: 'info', texto: 'Pagamento em processamento. Assim que o Mercado Pago confirmar, a consulta aparece como paga.' },
+  falhou: { tom: 'erro', texto: 'O pagamento não foi concluído. Você pode tentar de novo pelos detalhes da consulta.' },
+} as const
+
+/** Volta da página do Mercado Pago (?consulta=…&pagamento=ok|pendente|falhou): mostra o aviso e abre a consulta. */
+function useVoltaDoPagamento(abrir: (id: string) => void) {
+  const [params, setParams] = useSearchParams()
+  const client = useQueryClient()
+  const pagamento = params.get('pagamento')
+  const consulta = params.get('consulta')
+  // Lido uma vez: o endereço é limpo logo depois, e o aviso fica.
+  const [volta] = useState(() => VOLTA[pagamento as keyof typeof VOLTA] ?? null)
+  useEffect(() => {
+    if (!pagamento) return
+    const v = VOLTA[pagamento as keyof typeof VOLTA]
+    if (consulta && v) {
+      void client.invalidateQueries({ queryKey: CHAVE_MINHAS })
+      void client.invalidateQueries({ queryKey: ['meu-pagamento', consulta] })
+      abrir(consulta)
+    }
+    setParams({}, { replace: true })
+  }, [pagamento, consulta, abrir, client, setParams])
+  return volta
 }

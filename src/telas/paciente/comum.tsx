@@ -17,6 +17,8 @@ import { Avatar, Aviso, Badge, Btn, Icon, Modal, Select } from '../../components
 import { mensagemErro } from '../../lib/erros'
 import { horaNaClinica } from '../../lib/horario'
 import { AcessoTeleconsulta } from '../teleconsulta/Acesso'
+import { PagamentoPaciente } from './PagamentoPaciente'
+import { reais } from '../../api/pagamentos'
 import { diaCurto, podeAlterar, quandoPorExtenso, useConfirmar, useTermosEmDia } from './dados'
 
 export function AvisoTermos() {
@@ -52,8 +54,9 @@ export function LinhaConsultaPaciente({ c, onAbrir }: { c: MinhaConsulta; onAbri
             <Icon name={TIPO[c.type].icone} /> {TIPO[c.type].rotulo} · {c.doctorSpecialty}
           </span>
         </span>
-        <span className="hidden sm:block">
+        <span className="hidden flex-col items-end gap-1 sm:flex">
           <Badge tom={STATUS[c.status].tom}>{c.status === 'awaiting_confirmation' ? 'Confirme sua presença' : STATUS[c.status].rotulo}</Badge>
+          {c.payment?.status === 'pending' && <Badge tom="alerta">A pagar {reais(c.payment.amountCents)}</Badge>}
         </span>
         <Icon name="chevron-right" className="text-slate-400" />
       </button>
@@ -139,6 +142,7 @@ export function DetalheConsultaPaciente({
           <Linha rotulo="Cancelamento">{MOTIVO_CANCELAMENTO_PACIENTE[c.cancelReason] ?? 'Pela clínica'}</Linha>
         )}
       </dl>
+      <PagamentoPaciente c={c} />
       {c.type === 'telehealth' && (
         <div className="mt-4 flex flex-wrap gap-2">
           <AcessoTeleconsulta c={c} tamanho="sm" />
@@ -176,6 +180,7 @@ export function CancelarPaciente({ c, onClose, onCancelada }: { c: MinhaConsulta
     mutationFn: () => minhaAgendaApi.cancelar(c.id, motivo),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: CHAVE_MINHAS })
+      void client.invalidateQueries({ queryKey: ['meu-pagamento', c.id] })
       onCancelada()
     },
     onError: (e) => setErro(mensagemErro(e)),
@@ -207,6 +212,7 @@ export function CancelarPaciente({ c, onClose, onCancelada }: { c: MinhaConsulta
       </Select>
       <Aviso tom="info" className="mb-0">
         O horário fica livre para outra pessoa e a clínica vê o cancelamento na agenda. O motivo não vai por e-mail.
+        {c.payment?.status === 'paid' && ' O valor pago é devolvido.'}
       </Aviso>
     </Modal>
   )

@@ -11,6 +11,7 @@ import {
   type MotivoConsulta,
   type TipoConsulta,
 } from '../../api/agenda'
+import { reais } from '../../api/pagamentos'
 import { ErroApi } from '../../api/cliente'
 import { Abas, Avatar, Aviso, Btn, Etapas, Icon, Modal, Select } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
@@ -45,6 +46,7 @@ export function AgendarPaciente({
   const [erro, setErro] = useState('')
   const medicos = useQuery({ queryKey: ['medicos-agendaveis'], queryFn: ({ signal }) => minhaAgendaApi.medicos(signal), enabled: !remarcar })
   const doTipo = (medicos.data ?? []).filter((m) => (tipo === 'telehealth' ? m.offersTelehealth : m.offersInPerson))
+  const precoEscolhido = remarcar ? null : preco(medicos.data?.find((m) => m.id === medico) ?? {}, tipo)
   const escolhido: Pick<MedicoAgendavel, 'fullName' | 'specialty'> | undefined = remarcar
     ? { fullName: remarcar.doctorName, specialty: remarcar.doctorSpecialty }
     : medicos.data?.find((m) => m.id === medico)
@@ -172,6 +174,7 @@ export function AgendarPaciente({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-slate-900">{m.fullName}</span>
                       <span className="text-sm text-slate-600">{m.specialty}</span>
+                      {preco(m, tipo) != null && <span className="block text-sm font-medium text-slate-800">{reais(preco(m, tipo)!)}</span>}
                     </span>
                     {medico === m.id && <Icon name="check-circle" className="text-lg text-marca-700" />}
                   </label>
@@ -220,6 +223,12 @@ export function AgendarPaciente({
                 <dt className="text-slate-600">Tipo</dt>
                 <dd className="font-medium text-slate-900">{TIPO[tipo].rotulo}</dd>
               </div>
+              {precoEscolhido != null && (
+                <div className="sm:col-span-2">
+                  <dt className="text-slate-600">Valor</dt>
+                  <dd className="font-medium text-slate-900">{reais(precoEscolhido)}</dd>
+                </div>
+              )}
               {remarcar && (
                 <div className="sm:col-span-2">
                   <dt className="text-slate-600">Antes</dt>
@@ -248,3 +257,7 @@ export function AgendarPaciente({
     </Modal>
   )
 }
+
+/** Valor do tipo de consulta para o médico; null quando não é cobrado. */
+const preco = (m: Partial<Pick<MedicoAgendavel, 'telehealthPriceCents' | 'inPersonPriceCents'>>, tipo: TipoConsulta) =>
+  (tipo === 'telehealth' ? m.telehealthPriceCents : m.inPersonPriceCents) ?? null

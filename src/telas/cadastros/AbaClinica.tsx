@@ -6,6 +6,7 @@ import { Aviso, Btn, Cartao, Icon, Input } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
 import { cnpjValido, formatarCnpj } from '../../lib/validacao'
 import { CarregandoBloco, FalhaBloco } from './Blocos'
+import { PagamentosClinica } from './PagamentosClinica'
 import { TermosClinica } from './TermosClinica'
 
 /** Aba Clínica: a equipe consulta; só o admin altera nome, CNPJ e endereço e publica os termos. */
@@ -21,6 +22,7 @@ export function AbaClinica({ admin }: { admin: boolean }) {
           {dados.isError && <FalhaBloco erro={dados.error} onTentar={() => void dados.refetch()} />}
           {c && (admin ? <FormClinica key={c.id} c={c} /> : <DadosLeitura c={c} />)}
         </Cartao>
+        {admin && <PagamentosClinica />}
         {admin && <TermosClinica />}
       </div>
       <Cartao titulo="Equipe e acesso">
