@@ -19,7 +19,7 @@ export function useClinicaDoPaciente() {
   return useQuery({ queryKey: ['minha-clinica'], queryFn: ({ signal }) => minhaAgendaApi.clinica(signal), staleTime: 10 * 60_000 })
 }
 
-/** Agendar e remarcar exigem o aceite da versão vigente dos termos (spec telas-do-paciente, decisão 4). */
+/** Agendar e remarcar exigem o aceite da versão vigente dos termos. */
 export function useTermosEmDia() {
   const q = useQuery({ queryKey: CHAVE_CONSENTIMENTO, queryFn: ({ signal }) => privacidadeApi.consentimento(signal) })
   return { consentimento: q.data, emDia: q.data?.status === 'active', carregado: q.isSuccess }

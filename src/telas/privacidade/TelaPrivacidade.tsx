@@ -39,7 +39,7 @@ const PROTECAO = [
   ['building', 'Só a sua clínica vê os seus dados.'],
 ] as const
 
-/** Privacidade e termos do paciente: consentimento, histórico e pedidos do titular (spec telas-do-paciente). */
+/** Consentimento, histórico e pedidos do titular. */
 export function TelaPrivacidade() {
   const client = useQueryClient()
   const { data: me } = useSessao()

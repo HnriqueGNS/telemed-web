@@ -6,7 +6,7 @@ import { REGRAS_SENHA, emailValido } from '../../lib/validacao'
 import { PainelMarca } from './PainelMarca'
 import { mascaraEmail } from './linkDoEmail'
 
-/** Validade do link de senha definida na API (decisão 6 da spec). */
+/** Validade do link de senha definida na API. */
 export const LINK_SENHA_MINUTOS = 30
 const ESPERA_REENVIO_S = 60
 

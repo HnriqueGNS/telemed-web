@@ -22,7 +22,7 @@ export type ConteudoDocumento = {
   examRequest: DadosExames | null
 }
 
-/** Documento da consulta ou do paciente, como o médico vê (spec documentos). */
+/** Documento da consulta ou do paciente, como o médico vê. */
 export type Documento = {
   id: string
   appointmentId: string

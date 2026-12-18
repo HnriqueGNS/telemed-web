@@ -14,7 +14,7 @@ const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0] as const
 
 type Aba = 'grade' | 'bloqueios'
 
-/** Grade semanal e bloqueios do médico (spec agenda, decisões 1 e 2). Recepção e admin editam; o médico só vê. */
+/** Grade semanal e bloqueios do médico. Recepção e admin editam; o médico só vê. */
 export function AgendaMedico({ m, editor, onClose }: { m: Medico; editor: boolean; onClose: () => void }) {
   const [aba, setAba] = useState<Aba>('grade')
   const grade = useQuery({ queryKey: chaveGrade(m.id), queryFn: ({ signal }) => agendaApi.grade(m.id, signal) })

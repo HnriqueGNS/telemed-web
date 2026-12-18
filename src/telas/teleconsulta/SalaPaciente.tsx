@@ -156,7 +156,7 @@ export function SalaPaciente({ id }: { id: string }) {
   )
 }
 
-/** A clínica pede o pagamento antes da teleconsulta (spec pagamentos): a sala abre depois de pago. */
+/** A clínica pede o pagamento antes da teleconsulta: a sala abre depois de pago. */
 function PagarParaEntrar({ id }: { id: string }) {
   const [erro, setErro] = useState('')
   const pagar = useMutation({

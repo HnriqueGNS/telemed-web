@@ -1,6 +1,6 @@
 import { Icon } from './Icon'
 
-/** Indicador de etapas numeradas, assinatura do padrão Equilibrada. */
+/** Indicador de etapas numeradas. */
 export function Etapas({ itens, atual, rotulo = 'Etapas' }: { itens: string[]; atual: number; rotulo?: string }) {
   return (
     <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" aria-label={rotulo}>

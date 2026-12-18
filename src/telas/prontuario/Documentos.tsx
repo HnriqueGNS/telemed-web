@@ -23,8 +23,8 @@ const MAX_ITENS = 20
 const MAX_EXAMES = 30
 
 /**
- * Documentos da consulta (spec documentos): emitir receita, atestado ou pedido de exames, assinar pelo certificado em
- * nuvem do médico, baixar e cancelar. A assinatura acontece fora do Telemed, na página do PSC.
+ * Emitir receita, atestado ou pedido de exames, assinar pelo certificado em nuvem do médico, baixar e cancelar.
+ * A assinatura acontece fora do Telemed, na página do PSC.
  */
 export function DocumentosConsulta({ consultaId, aoMudar }: { consultaId: string; aoMudar?: () => void }) {
   const client = useQueryClient()

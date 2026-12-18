@@ -157,5 +157,5 @@ export const MOTIVO_CANCELAMENTO_PACIENTE: Partial<Record<MotivoCancelamento, st
   other: 'Outro motivo',
 }
 
-/** Paciente cancela ou remarca até 24 h antes (spec telas-do-paciente, decisão 2). */
+/** Paciente cancela ou remarca até 24 h antes. */
 export const ANTECEDENCIA_MS = 24 * 60 * 60 * 1000

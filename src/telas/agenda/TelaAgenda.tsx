@@ -13,7 +13,7 @@ import { NovaConsulta, type Preenchimento } from './NovaConsulta'
 
 type Visao = 'dia' | 'semana'
 
-/** Agenda da clínica (spec agenda). Recepção e admin marcam, remarcam e cancelam; o médico vê só as dele. */
+/** Recepção e admin marcam, remarcam e cancelam; o médico vê só as dele. */
 export function TelaAgenda() {
   const { data: me } = useSessao()
   const editor = !!me?.roles.some((r) => r === 'Reception' || r === 'Admin')

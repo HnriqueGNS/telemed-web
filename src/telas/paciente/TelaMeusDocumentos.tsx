@@ -7,7 +7,7 @@ import { horaNaClinica } from '../../lib/horario'
 import { CarregandoBloco, FalhaBloco } from '../cadastros/Blocos'
 import { BaixarPdf } from '../prontuario/Documentos'
 
-/** Meus documentos (spec documentos): receitas, atestados e pedidos de exames assinados, para baixar. */
+/** Receitas, atestados e pedidos de exames assinados, para baixar. */
 export function TelaMeusDocumentos() {
   const docs = useQuery({ queryKey: CHAVE_MEUS_DOCUMENTOS, queryFn: ({ signal }) => documentosApi.meus(signal) })
   return (

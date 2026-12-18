@@ -68,14 +68,13 @@ function BadgeAcesso({ a }: { a: Acesso }) {
   )
 }
 
-/** Pacientes e médicos (padrão Equilibrada, opção 3): abas Pacientes, Médicos e Clínica. */
 export function TelaCadastros() {
   const { data: me } = useSessao()
   const navigate = useNavigate()
   const { aba: param } = useParams()
   const aba: Aba = ABAS.includes(param as Aba) ? (param as Aba) : 'pacientes'
   if (!me) return null
-  // O paciente nunca vê os cadastros da clínica (spec, critério 1); a API também recusa.
+  // O paciente nunca vê os cadastros da clínica; a API também recusa.
   if (!me.roles.some((r) => r === 'Reception' || r === 'Admin' || r === 'Doctor')) return <Navigate to="/painel" replace />
   const editor = me.roles.some((r) => r === 'Reception' || r === 'Admin')
   const admin = me.roles.includes('Admin')

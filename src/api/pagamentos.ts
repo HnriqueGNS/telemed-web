@@ -7,7 +7,7 @@ export type FormaManual = Exclude<FormaPagamento, 'online'>
 /** Resumo que vem junto com a consulta (agenda e Minhas consultas). */
 export type ResumoPagamento = { status: SituacaoPagamento; amountCents: number }
 
-/** Cobrança da consulta (spec pagamentos). reason só chega para a recepção e o admin. */
+/** reason só chega para a recepção e o admin. */
 export type Pagamento = {
   id: string
   appointmentId: string
@@ -90,10 +90,10 @@ export const FORMAS_MANUAIS: readonly FormaManual[] = ['cash', 'card', 'pix', 'o
 
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
-/** 25000 → "R$ 250,00" (com espaço comum, para os testes acharem o texto). */
+/** 25000 -> "R$ 250,00" (com espaço comum, para os testes acharem o texto). */
 export const reais = (centavos: number) => BRL.format(centavos / 100).replace(/\u00a0/g, ' ')
 
-/** "250", "250,5" ou "1.250,00" → centavos; null se vazio; NaN se inválido. */
+/** "250", "250,5" ou "1.250,00" -> centavos; null se vazio; NaN se inválido. */
 export function lerReais(texto: string): number | null {
   const t = texto.trim().replace(/^R\$\s*/, '')
   if (!t) return null
@@ -102,7 +102,7 @@ export function lerReais(texto: string): number | null {
   return Number(inteiro) * 100 + Number(frac.padEnd(2, '0'))
 }
 
-/** 25000 → "250,00", para preencher o campo. */
+/** 25000 -> "250,00", para preencher o campo. */
 export const paraCampo = (centavos: number | null) => (centavos == null ? '' : (centavos / 100).toFixed(2).replace('.', ','))
 
 export const PRECO_MIN = 100

@@ -18,7 +18,6 @@ import { mensagemErro } from '../../lib/erros'
 import { diaNaClinica, hojeNaClinica, horaNaClinica, rotuloDia, somarDias } from '../../lib/horario'
 import { SeletorHorario } from '../agenda/SeletorHorario'
 
-/** O paciente marca até 60 dias à frente (spec agenda, decisão 4). */
 const DIAS_A_FRENTE = 60
 
 /**

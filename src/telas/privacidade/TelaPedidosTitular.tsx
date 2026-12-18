@@ -40,7 +40,7 @@ function prazo(p: PedidoAdmin, agora: number): { texto: string; atrasado: boolea
   return { texto: `Faltam ${dias} dias`, atrasado: false }
 }
 
-/** Pedidos do titular da clínica, para o admin responder em até 15 dias (decisão 7 da spec). */
+/** Pedidos do titular da clínica, para o admin responder em até 15 dias. */
 export function TelaPedidosTitular() {
   const client = useQueryClient()
   const { data: me } = useSessao()

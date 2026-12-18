@@ -15,7 +15,7 @@ import { quandoPorExtenso, useClinicaDoPaciente, useConfirmar, useMinhasConsulta
 
 const LINK = 'font-semibold text-marca-700 underline-offset-2 hover:underline'
 
-/** Início do paciente (spec telas-do-paciente): próxima consulta em destaque, próximas, agendar e termos. */
+/** Próxima consulta em destaque, próximas, agendar e termos. */
 export function TelaInicioPaciente() {
   const { data: me } = useSessao()
   const consultas = useMinhasConsultas()
