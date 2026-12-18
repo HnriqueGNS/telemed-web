@@ -10,7 +10,7 @@ export type CamposEvolucao = {
   cid10: string | null
 }
 
-/** Evolução SOAP de uma consulta (spec prontuario). Rascunho só o autor vê; finalizada não muda. */
+/** Rascunho só o autor vê; finalizada não muda. */
 export type Evolucao = CamposEvolucao & {
   id: string
   appointmentId: string

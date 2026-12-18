@@ -5,7 +5,7 @@ import { Aviso, Badge, Btn, Cartao, Copiar, Input, Modal } from '../../component
 import { mensagemErro } from '../../lib/erros'
 import { CarregandoBloco, FalhaBloco } from './Blocos'
 
-/** Regras de pagamento da clínica e credenciais do Mercado Pago (spec pagamentos). Só o admin. */
+/** Regras de pagamento da clínica e credenciais do Mercado Pago. Só o admin. */
 export function PagamentosClinica() {
   const q = useQuery({ queryKey: CHAVE_REGRAS_PAGAMENTO, queryFn: ({ signal }) => pagamentosApi.regras(signal) })
   return (

@@ -28,7 +28,7 @@ type Pendencia = { chave: string; icone: string; tom: 'alerta' | 'perigo'; texto
 
 const LINK = 'font-semibold text-marca-700 underline-offset-2 hover:underline'
 
-/** Painel da equipe (spec agenda e telas-do-paciente): o dia e as pendências. O médico vê só o que é dele. */
+/** Painel da equipe: o dia e as pendências. O médico vê só o que é dele. */
 function PainelEquipe() {
   const { data: me } = useSessao()
   const navigate = useNavigate()

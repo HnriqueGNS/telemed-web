@@ -15,7 +15,7 @@ import { chaveDocumentosPaciente, documentosApi, pdfDoMedico } from '../../api/d
 import { BaixarPdf, DocumentosConsulta, LinhaDocumento } from './Documentos'
 import { CamposLeitura, EditorEvolucao } from './EditorEvolucao'
 
-/** Prontuário do paciente (spec prontuario): só para médicos com vínculo; a API nega os demais. */
+/** Só para médicos com vínculo; a API nega os demais. */
 export function TelaProntuario() {
   const { pacienteId = '' } = useParams()
   const [busca, setBusca] = useSearchParams()

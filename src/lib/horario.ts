@@ -1,5 +1,5 @@
 /**
- * Datas e horas da agenda sempre no fuso da clínica (spec agenda, decisão 5: America/Sao_Paulo para todas).
+ * Datas e horas da agenda sempre no fuso da clínica (America/Sao_Paulo para todas).
  * A API guarda e devolve UTC; as datas AAAA-MM-DD trafegam como dias de calendário, sem hora.
  */
 export const FUSO = 'America/Sao_Paulo'

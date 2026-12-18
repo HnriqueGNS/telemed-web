@@ -5,7 +5,7 @@ import { PRECO_MAX, PRECO_MIN, lerReais, pagamentosApi, paraCampo, reais } from 
 import { Aviso, Btn, Input, Modal } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
 
-/** Valores das consultas do médico, por tipo (spec pagamentos). Só o admin; vazio deixa o tipo sem cobrança. */
+/** Valores das consultas do médico, por tipo. Só o admin; vazio deixa o tipo sem cobrança. */
 export function PrecosMedico({ m, onClose, avisar }: { m: Medico; onClose: () => void; avisar: (t: string) => void }) {
   const client = useQueryClient()
   const [tele, setTele] = useState(paraCampo(m.telehealthPriceCents ?? null))

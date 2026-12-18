@@ -11,10 +11,7 @@ type Props = {
   children: ReactNode
 }
 
-/**
- * Popup baseado em <dialog> com showModal(): prende o foco e fecha com Esc.
- * Detalhes, filtros, formulários e confirmações sempre abrem aqui, nunca em painel lateral.
- */
+/** Popup baseado em <dialog> com showModal(): prende o foco e fecha com Esc. */
 export function Modal({ open, onClose, title, sub, footer, largura = '560px', children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const tituloId = useId()

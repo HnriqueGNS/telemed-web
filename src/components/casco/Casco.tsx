@@ -13,7 +13,7 @@ const NAV_EQUIPE: readonly ItemNav[] = [
   ['/cadastros', 'Pacientes e médicos', 'people'],
 ]
 const NAV_ADMIN: readonly ItemNav[] = [['/pedidos-do-titular', 'Pedidos do titular', 'inbox']]
-// Paciente: só as telas dele (spec telas-do-paciente).
+// Paciente: só as telas dele.
 const NAV_PACIENTE: readonly ItemNav[] = [
   ['/painel', 'Início', 'house'],
   ['/consultas', 'Minhas consultas', 'calendar-check'],

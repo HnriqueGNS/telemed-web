@@ -8,7 +8,7 @@ import { CarregandoBloco, FalhaBloco } from './Blocos'
 
 const VERSAO = /^\d{1,3}(\.\d{1,3}){0,2}$/
 
-/** Próxima versão sugerida: 1.0 → 1.1; sem versões, 1.0. */
+/** Próxima versão sugerida: 1.0 vira 1.1; sem versões, 1.0. */
 function proximaVersao(atual?: string) {
   if (!atual) return '1.0'
   const [maior, menor = '0'] = atual.split('.')

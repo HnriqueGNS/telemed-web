@@ -13,7 +13,7 @@ import { diaCurto, useMinhasConsultas, useTermosEmDia } from './dados'
 
 type Aba = 'proximas' | 'anteriores'
 
-/** Minhas consultas do paciente (spec telas-do-paciente): próximas e anteriores, com detalhes em popup. */
+/** Próximas e anteriores, com detalhes em popup. */
 export function TelaMinhasConsultas() {
   const consultas = useMinhasConsultas()
   const { emDia } = useTermosEmDia()
@@ -113,7 +113,7 @@ const VOLTA = {
   falhou: { tom: 'erro', texto: 'O pagamento não foi concluído. Você pode tentar de novo pelos detalhes da consulta.' },
 } as const
 
-/** Volta da página do Mercado Pago (?consulta=…&pagamento=ok|pendente|falhou): mostra o aviso e abre a consulta. */
+/** Volta da página do Mercado Pago (?consulta=...&pagamento=ok|pendente|falhou): mostra o aviso e abre a consulta. */
 function useVoltaDoPagamento(abrir: (id: string) => void) {
   const [params, setParams] = useSearchParams()
   const client = useQueryClient()

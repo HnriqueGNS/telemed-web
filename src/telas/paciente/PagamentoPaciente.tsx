@@ -6,7 +6,7 @@ import { Aviso, Badge, Btn, Icon } from '../../components/ui'
 import { mensagemErro } from '../../lib/erros'
 import { sairPara } from '../../lib/navegacao'
 
-/** Valor da consulta e o botão Pagar, que leva à página do Mercado Pago (spec pagamentos). */
+/** Valor da consulta e o botão Pagar, que leva à página do Mercado Pago. */
 export function PagamentoPaciente({ c }: { c: MinhaConsulta }) {
   const [erro, setErro] = useState('')
   const q = useQuery({ queryKey: chaveMeuPagamento(c.id), queryFn: ({ signal }) => pagamentosApi.meu(c.id, signal), enabled: !!c.payment })

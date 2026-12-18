@@ -10,7 +10,7 @@ type Props<K extends string> = {
   className?: string
 }
 
-/** Controle segmentado (abas horizontais), assinatura do padrão Equilibrada. Setas trocam de aba. */
+/** Controle segmentado (abas horizontais). Setas trocam de aba. */
 export function Abas<K extends string>({ itens, valor, onChange, rotulo, escuro, className = '' }: Props<K>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const teclado = (e: KeyboardEvent, i: number) => {

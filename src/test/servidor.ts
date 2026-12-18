@@ -3,7 +3,7 @@ import { setupServer } from 'msw/node'
 import type { Me } from '../api/auth'
 import type { Termos } from '../api/termos'
 
-// Dados fictícios, os mesmos do protótipo. Nunca use dados reais de pacientes.
+// Dados fictícios. Nunca use dados reais de pacientes.
 export const ANA: Me = {
   id: '6f1c2d3e-0000-4000-8000-000000000001',
   email: 'ana.souza@vidaplena.med.br',

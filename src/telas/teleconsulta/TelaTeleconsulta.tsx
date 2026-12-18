@@ -5,7 +5,7 @@ import { ehPaciente } from '../../lib/papeis'
 import { SalaMedico } from './SalaMedico'
 import { SalaPaciente } from './SalaPaciente'
 
-/** Teleconsulta (spec teleconsulta): sala de espera e chamada. O paciente e o médico da consulta; mais ninguém. */
+/** Sala de espera e chamada. Só o paciente e o médico da consulta entram. */
 export function TelaTeleconsulta() {
   const { id = '' } = useParams()
   const { data: me } = useSessao()

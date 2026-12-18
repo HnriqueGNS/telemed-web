@@ -22,7 +22,7 @@ type Acao = 'manual' | 'desconto' | 'isentar' | 'devolver'
 const quando = (iso: string) => `${rotuloDia(diaNaClinica(iso)).toLowerCase()} · ${horaNaClinica(iso)}`
 
 /**
- * Cobrança da consulta no popup da agenda (spec pagamentos). Recepção e admin registram o pagamento no balcão,
+ * Cobrança da consulta no popup da agenda. Recepção e admin registram o pagamento no balcão,
  * dão desconto, isentam e registram a devolução; o médico só vê a situação.
  */
 export function PagamentoConsulta({ consulta, editor, avisar }: { consulta: string; editor: boolean; avisar: (texto: string) => void }) {

@@ -20,7 +20,7 @@ const formatar = (texto: string) =>
     .replace(/(.{4})(?=.)/g, '$1-')
 
 /**
- * Verificação pública de um documento pelo código impresso ou pelo QR (spec documentos). Sem login.
+ * Verificação pública de um documento pelo código impresso ou pelo QR. Sem login.
  * Mostra só a situação, o médico, a clínica e o SHA-256 do PDF: nada do paciente nem do conteúdo.
  */
 export function TelaValidar() {

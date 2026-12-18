@@ -2,7 +2,7 @@ import { api } from './cliente'
 
 export type EstadoSala = 'not_open' | 'waiting' | 'in_call' | 'ended' | 'closed'
 
-/** Sala da teleconsulta (spec teleconsulta). token só vem quando a pessoa pode entrar na chamada. */
+/** token só vem quando a pessoa pode entrar na chamada. */
 export type Sala = {
   appointmentId: string
   state: EstadoSala

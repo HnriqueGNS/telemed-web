@@ -9,8 +9,7 @@ import { horaNaClinica } from '../../lib/horario'
 const VAZIO: CamposEvolucao = { subjective: null, objective: null, assessment: null, plan: null, cid10: null }
 
 /**
- * Evolução SOAP da consulta, para o médico dela (spec prontuario). Salva como rascunho e finaliza;
- * finalizada, fica só para leitura (correções viram adendos no prontuário).
+ * Salva como rascunho e finaliza; finalizada, fica só para leitura (correções viram adendos no prontuário).
  */
 export function EditorEvolucao({ consultaId, aoMudar }: { consultaId: string; aoMudar?: () => void }) {
   const evolucao = useQuery({ queryKey: chaveEvolucao(consultaId), queryFn: ({ signal }) => prontuarioApi.evolucao(consultaId, signal) })
@@ -131,7 +130,6 @@ function Formulario({ consultaId, atual, aoMudar }: { consultaId: string; atual:
   )
 }
 
-/** Evolução finalizada, só para leitura. */
 export function EvolucaoFinalizada({ e }: { e: Evolucao }) {
   return (
     <div>

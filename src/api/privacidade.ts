@@ -68,6 +68,6 @@ export const NOME_TIPO: Record<TipoPedido, string> = {
   deletion: 'Exclusão da conta',
 }
 
-/** Prazo da clínica para responder (decisão 7 da spec). */
+/** Prazo da clínica para responder, em dias. */
 export const PRAZO_DIAS = 15
 export const DIAS_DOWNLOAD = 7
