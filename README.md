@@ -24,7 +24,7 @@ npm run lint
 npm run build
 ```
 
-Em desenvolvimento, o Vite encaminha `/api` para `http://localhost:5142`. O front chama a API pela própria origem, e o cookie de sessão (`HttpOnly`, `SameSite=Strict`) funciona sem depender de CORS. A porta 5173 é fixa: é a única que o CORS da API libera.
+Em desenvolvimento, o Vite encaminha `/api` para `http://localhost:5142`. O front chama a API pela própria origem, e o cookie de sessão (`HttpOnly`, `SameSite=Lax`) funciona sem depender de CORS. A porta 5173 é fixa: é a única que o CORS da API libera.
 
 Para criar uma conta de paciente em desenvolvimento, use o link de convite da clínica demo que a API cria:
 `http://localhost:5173/acesso?clinica=11111111-1111-1111-1111-111111111111`.
